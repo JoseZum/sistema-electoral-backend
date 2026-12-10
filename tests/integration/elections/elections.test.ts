@@ -26,7 +26,7 @@ const mockDb = vi.hoisted(() => {
     email: string;
     sede: string;
     career: string;
-    degree_level: string;
+    cedula: string;
     is_active: boolean;
   };
 
@@ -190,7 +190,7 @@ const mockDb = vi.hoisted(() => {
         email: 'admin@estudiantec.cr',
         sede: 'Central',
         career: 'Administracion',
-        degree_level: 'Bachillerato',
+        cedula: 'Bachillerato',
         is_active: true,
       },
       {
@@ -200,7 +200,7 @@ const mockDb = vi.hoisted(() => {
         email: 'ana@estudiantec.cr',
         sede: 'Central',
         career: 'Ingenieria en Computacion',
-        degree_level: 'Bachillerato',
+        cedula: 'Bachillerato',
         is_active: true,
       },
       {
@@ -210,7 +210,7 @@ const mockDb = vi.hoisted(() => {
         email: 'bruno@estudiantec.cr',
         sede: 'San Carlos',
         career: 'Ingenieria en Produccion Industrial',
-        degree_level: 'Licenciatura',
+        cedula: 'Licenciatura',
         is_active: true,
       },
       {
@@ -220,7 +220,7 @@ const mockDb = vi.hoisted(() => {
         email: 'carla@estudiantec.cr',
         sede: 'Central',
         career: 'Ingenieria en Computacion',
-        degree_level: 'Bachillerato',
+        cedula: 'Bachillerato',
         is_active: false,
       },
     ];
@@ -782,7 +782,7 @@ const mockDb = vi.hoisted(() => {
           full_name: student!.full_name,
           sede: student!.sede,
           career: student!.career,
-          degree_level: student!.degree_level,
+          cedula: student!.cedula,
           is_active: student!.is_active,
         }));
       return { rows, rowCount: rows.length };

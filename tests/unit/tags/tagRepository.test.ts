@@ -34,7 +34,7 @@ const mockMember: TagMember = {
   full_name: 'Ana García',
   sede: 'Central',
   career: 'Ingeniería en Computación',
-  degree_level: 'Bachillerato',
+  cedula: 'Bachillerato',
   is_active: true,
 };
 

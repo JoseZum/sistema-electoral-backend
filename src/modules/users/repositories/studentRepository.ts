@@ -105,10 +105,10 @@ export async function findAllStudents(filters: StudentFiltersDto = {}): Promise<
 export async function createStudent(data: CreateStudentDto, client?: PoolClient): Promise<Student> {
   const db = client || pool;
   const result = await db.query<Student>(
-    `INSERT INTO students (carnet, full_name, email, sede, career, degree_level)
+    `INSERT INTO students (carnet, full_name, email, sede, career, cedula)
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING *`,
-    [data.carnet, data.full_name, data.email, data.sede, data.career, data.degree_level]
+    [data.carnet, data.full_name, data.email, data.sede, data.career, data.cedula]
   );
   return result.rows[0];
 }
@@ -123,7 +123,7 @@ export async function updateStudent(id: string, data: UpdateStudentDto, client?:
   if (data.email !== undefined) { fields.push(`email = $${paramIndex++}`); params.push(data.email); }
   if (data.sede !== undefined) { fields.push(`sede = $${paramIndex++}`); params.push(data.sede); }
   if (data.career !== undefined) { fields.push(`career = $${paramIndex++}`); params.push(data.career); }
-  if (data.degree_level !== undefined) { fields.push(`degree_level = $${paramIndex++}`); params.push(data.degree_level); }
+  if (data.cedula !== undefined) { fields.push(`cedula = $${paramIndex++}`); params.push(data.cedula); }
   if (data.is_active !== undefined) { fields.push(`is_active = $${paramIndex++}`); params.push(data.is_active); }
 
   if (fields.length === 0) return findStudentById(id);

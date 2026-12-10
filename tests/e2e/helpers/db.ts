@@ -29,7 +29,7 @@ export function toE2EUser(student: DbStudent, role: E2ERole): E2EUser {
 
 export async function loadAdminUser(client: QueryClient): Promise<E2EUser> {
   const result = await client.query<DbStudent>(
-    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.degree_level
+    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.cedula
      FROM students s
      INNER JOIN admins a ON a.students_id = s.id
      WHERE s.is_active = true
@@ -46,7 +46,7 @@ export async function loadAdminUser(client: QueryClient): Promise<E2EUser> {
 
 export async function loadVoterUser(client: QueryClient): Promise<E2EUser> {
   const result = await client.query<DbStudent>(
-    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.degree_level
+    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.cedula
      FROM students s
      WHERE s.is_active = true
        AND NOT EXISTS (
@@ -99,16 +99,16 @@ export async function insertStudentFixture(
   student: StudentFixture
 ): Promise<DbStudent> {
   const result = await client.query<DbStudent>(
-    `INSERT INTO students (carnet, full_name, email, sede, career, degree_level, is_active)
+    `INSERT INTO students (carnet, full_name, email, sede, career, cedula, is_active)
      VALUES ($1, $2, $3, $4, $5, $6, true)
-     RETURNING id, carnet, full_name, email, sede, career, degree_level`,
+     RETURNING id, carnet, full_name, email, sede, career, cedula`,
     [
       student.carnet,
       student.full_name,
       student.email,
       student.sede,
       student.career,
-      student.degree_level,
+      student.cedula,
     ]
   );
 

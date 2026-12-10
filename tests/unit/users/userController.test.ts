@@ -28,7 +28,7 @@ const mockStudent: Student = {
   email: 'ana.garcia@estudiantec.cr',
   sede: 'Central',
   career: 'Ingeniería en Computación',
-  degree_level: 'Bachillerato',
+  cedula: 'Bachillerato',
   is_active: true,
   created_at: new Date('2024-01-01'),
   updated_at: new Date('2024-01-02'),

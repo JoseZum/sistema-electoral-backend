@@ -22,7 +22,7 @@ const mockDb = vi.hoisted(() => {
     email: string;
     sede: string;
     career: string;
-    degree_level: string;
+    cedula: string;
     is_active: boolean;
     created_at: Date;
     updated_at: Date;
@@ -53,7 +53,7 @@ const mockDb = vi.hoisted(() => {
       email: '',
       sede: '',
       career: '',
-      degree_level: 'Bachillerato',
+      cedula: 'Bachillerato',
       is_active: true,
       created_at: createdAt,
       updated_at: updatedAt,
@@ -103,7 +103,7 @@ const mockDb = vi.hoisted(() => {
         email: 'bruno@estudiantec.cr',
         sede: 'San Carlos',
         career: 'Ingenieria en Produccion Industrial',
-        degree_level: 'Licenciatura',
+        cedula: 'Licenciatura',
       }),
       baseStudent({
         id: inactiveStudentId,
@@ -190,7 +190,7 @@ const mockDb = vi.hoisted(() => {
         email: String(row.Correo).trim(),
         sede: String(row.Sede || '').trim(),
         career: String(row.Carrera || '').trim(),
-        degree_level: String(row.Grado || 'NO_ESPECIFICADO').trim(),
+        cedula: String(row.Grado || 'NO_ESPECIFICADO').trim(),
       };
 
       if (!existing) {
@@ -306,7 +306,7 @@ const mockDb = vi.hoisted(() => {
         email: String(params[2]),
         sede: String(params[3]),
         career: String(params[4]),
-        degree_level: String(params[5]),
+        cedula: String(params[5]),
       });
       students.push(student);
       return { rows: [student], rowCount: 1 };
@@ -330,7 +330,7 @@ const mockDb = vi.hoisted(() => {
       if (sql.includes('email = $')) student.email = String(params[paramIndex++]);
       if (sql.includes('sede = $')) student.sede = String(params[paramIndex++]);
       if (sql.includes('career = $')) student.career = String(params[paramIndex++]);
-      if (sql.includes('degree_level = $')) student.degree_level = String(params[paramIndex++]);
+      if (sql.includes('cedula = $')) student.cedula = String(params[paramIndex++]);
       if (sql.includes('is_active = $')) student.is_active = Boolean(params[paramIndex++]);
       student.updated_at = updatedAt;
 
@@ -646,7 +646,7 @@ describe('padron integration', () => {
         id: mockDb.ids.studentTwoId,
         carnet: '2021005678',
         full_name: 'Bruno Mora',
-        degree_level: 'Licenciatura',
+        cedula: 'Licenciatura',
       })
     );
   });
@@ -674,7 +674,7 @@ describe('padron integration', () => {
         email: 'daniela@estudiantec.cr',
         sede: 'Central',
         career: 'Ingenieria en Computacion',
-        degree_level: 'Bachillerato',
+        cedula: 'Bachillerato',
       },
     });
 
@@ -698,7 +698,7 @@ describe('padron integration', () => {
         email: 'ana@estudiantec.cr',
         sede: 'Central',
         career: 'Ingenieria en Computacion',
-        degree_level: 'Bachillerato',
+        cedula: 'Bachillerato',
       },
     });
 

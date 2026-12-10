@@ -26,7 +26,7 @@ interface DbStudent {
   email: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
 interface E2EUser {
@@ -50,7 +50,7 @@ const padronFixture = {
   email: 'e2e.padron.persona@estudiantec.cr',
   sede: 'Cartago',
   career: 'Ingenieria en Computacion',
-  degree_level: 'Bachillerato',
+  cedula: 'Bachillerato',
 };
 
 let pool: Pool;
@@ -123,7 +123,7 @@ async function seedStoredSession(page: Page, user: E2EUser): Promise<void> {
 
 async function loadAdminUser(): Promise<E2EUser> {
   const result = await pool.query<DbStudent>(
-    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.degree_level
+    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.cedula
      FROM students s
      INNER JOIN admins a ON a.students_id = s.id
      WHERE s.is_active = true
@@ -140,7 +140,7 @@ async function loadAdminUser(): Promise<E2EUser> {
 
 async function loadVoterUser(): Promise<E2EUser> {
   const result = await pool.query<DbStudent>(
-    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.degree_level
+    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.cedula
      FROM students s
      WHERE s.is_active = true
        AND NOT EXISTS (
@@ -194,7 +194,7 @@ async function resetPadronFixture(): Promise<void> {
     await client.query('BEGIN');
     await cleanupPadronFixture(client);
     await client.query(
-      `INSERT INTO students (carnet, full_name, email, sede, career, degree_level, is_active)
+      `INSERT INTO students (carnet, full_name, email, sede, career, cedula, is_active)
        VALUES ($1, $2, $3, $4, $5, $6, true)`,
       [
         padronFixture.carnet,
@@ -202,7 +202,7 @@ async function resetPadronFixture(): Promise<void> {
         padronFixture.email,
         padronFixture.sede,
         padronFixture.career,
-        padronFixture.degree_level,
+        padronFixture.cedula,
       ]
     );
     await client.query('COMMIT');
@@ -308,7 +308,7 @@ test.describe('padron e2e', () => {
       headers: authHeaders(adminToken),
       data: {
         full_name: updatedName,
-        degree_level: 'Licenciatura',
+        cedula: 'Licenciatura',
       },
     });
     const updateBody = (await update.json()) as DbStudent;
@@ -318,7 +318,7 @@ test.describe('padron e2e', () => {
       expect.objectContaining({
         email: padronFixture.email,
         full_name: updatedName,
-        degree_level: 'Licenciatura',
+        cedula: 'Licenciatura',
       })
     );
   });

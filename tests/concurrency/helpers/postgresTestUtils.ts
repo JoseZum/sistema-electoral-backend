@@ -82,7 +82,7 @@ export async function insertStudent(
     email: string;
     sede: string;
     career: string;
-    degree_level: string;
+    cedula: string;
   }> = {}
 ): Promise<string> {
   const id = overrides.id || newUuid(ids.studentIds);
@@ -92,7 +92,7 @@ export async function insertStudent(
 
   const suffix = id.slice(0, 8);
   await pool.query(
-    `INSERT INTO students (id, carnet, full_name, email, sede, career, degree_level, is_active)
+    `INSERT INTO students (id, carnet, full_name, email, sede, career, cedula, is_active)
      VALUES ($1, $2, $3, $4, $5, $6, $7, true)`,
     [
       id,
@@ -101,7 +101,7 @@ export async function insertStudent(
       overrides.email || `concurrent-${suffix}@estudiantec.cr`,
       overrides.sede || 'Cartago',
       overrides.career || 'Ingenieria en Computacion',
-      overrides.degree_level || 'Bachillerato',
+      overrides.cedula || 'Bachillerato',
     ]
   );
 

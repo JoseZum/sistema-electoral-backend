@@ -31,7 +31,7 @@ TRUNCATE votes, election_voters, election_options, elections RESTART IDENTITY CA
 -- Se insertan usuarios iniciales para pruebas de autenticacion y permisos.
 -- ON CONFLICT evita errores si el script se ejecuta varias veces.
 
-INSERT INTO students (carnet, full_name, email, sede, career, degree_level)
+INSERT INTO students (carnet, full_name, email, sede, career, cedula)
 VALUES 
 ('2024080534', 'Jose Fabian Zumbado Ruiz', 'j.zumbado.1@estudiantec.cr', 'Cartago', 'Ingenieria en Computacion', 'Bachillerato'),
 ('2022104933', 'Fabricio Picado Alvarado', 'fpicado@estudiantec.cr', 'Cartago', 'Ingenieria en Computacion', 'Bachillerato'),
@@ -51,7 +51,7 @@ ON CONFLICT DO NOTHING;
 -- Se agregan mas estudiantes para que las elecciones de prueba tengan
 -- una cantidad visible de votos y resultados mas realistas.
 
-INSERT INTO students (carnet, full_name, email, sede, career, degree_level)
+INSERT INTO students (carnet, full_name, email, sede, career, cedula)
 SELECT
     (2024010000 + gs)::text,
     'Estudiante Prueba ' || lpad(gs::text, 2, '0'),
@@ -72,7 +72,7 @@ ON CONFLICT (email) DO NOTHING;
 -- ============================================================
 -- Registros extra para simular participacion y permitir resultados visibles.
 
-INSERT INTO students (carnet, full_name, email, sede, career, degree_level)
+INSERT INTO students (carnet, full_name, email, sede, career, cedula)
 VALUES
 ('2023000001', 'Ana Perez', 'ana1@estudiantec.cr', 'San Jose', 'Ingenieria en Computacion', 'Bachillerato'),
 ('2023000002', 'Luis Gomez', 'luis2@estudiantec.cr', 'Cartago', 'Ingenieria en Computacion', 'Bachillerato'),
@@ -248,7 +248,7 @@ AND (
 -- ADMIN ADICIONAL DE PRUEBA
 -- ============================================================
 -- Usuario de soporte para pruebas de login y permisos administrativos.
-INSERT INTO students (carnet, full_name, email, sede, career, degree_level)
+INSERT INTO students (carnet, full_name, email, sede, career, cedula)
 VALUES
 ('2022437529', 'Aaron Ortiz Jimenez', 'aaortiz@estudiantec.cr', 'Cartago', 'Ingenieria en Computacion', 'Bachillerato'),
 ('2022437963', 'Mariela Solano Gomez', 'm.solano@estudiantec.cr', 'Cartago', 'Ingenieria en Computacion', 'Bachillerato')

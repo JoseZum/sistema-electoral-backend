@@ -7,7 +7,7 @@ export const createStudentSchema = z.object({
   email: z.string().trim().pipe(z.email()),
   sede: nameSchema,
   career: nameSchema,
-  degree_level: nameSchema,
+  cedula: nameSchema,
 });
 
 export const updateStudentSchema = createStudentSchema.omit({ carnet: true }).partial().extend({
@@ -37,7 +37,7 @@ export const padronMappingSchema = z.object({
   email: columnIndexSchema.optional(),
   sede: columnIndexSchema.optional(),
   career: columnIndexSchema.optional(),
-  degree_level: columnIndexSchema.optional(),
+  cedula: columnIndexSchema.optional(),
 });
 
 export const padronImportOptionsSchema = z.object({

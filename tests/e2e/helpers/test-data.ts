@@ -81,7 +81,7 @@ export async function resetStudentFixtures(
   });
 
   const result = await pool.query<DbStudent>(
-    `SELECT id, carnet, full_name, email, sede, career, degree_level
+    `SELECT id, carnet, full_name, email, sede, career, cedula
      FROM students
      WHERE email = ANY($1::text[])
      ORDER BY carnet ASC`,

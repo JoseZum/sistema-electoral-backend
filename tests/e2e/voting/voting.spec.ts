@@ -27,7 +27,7 @@ interface DbStudent {
   email: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
 interface E2EUser {
@@ -195,7 +195,7 @@ async function seedStoredSession(page: Page, user: E2EUser): Promise<void> {
 
 async function loadAdminUser(): Promise<E2EUser> {
   const result = await pool.query<DbStudent>(
-    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.degree_level
+    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.cedula
      FROM students s
      INNER JOIN admins a ON a.students_id = s.id
      WHERE s.is_active = true
@@ -212,7 +212,7 @@ async function loadAdminUser(): Promise<E2EUser> {
 
 async function loadVoterUser(): Promise<E2EUser> {
   const result = await pool.query<DbStudent>(
-    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.degree_level
+    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.cedula
      FROM students s
      WHERE s.is_active = true
        AND NOT EXISTS (

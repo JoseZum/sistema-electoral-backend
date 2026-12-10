@@ -198,7 +198,7 @@ beforeEach(() => {
     email: 'voter@estudiantec.cr',
     sede: 'Cartago',
     career: 'Ingenieria en Computacion',
-    degree_level: '11933044',
+    cedula: '11933044',
     is_active: true,
   });
   mockStudentRepo.findStudentCatalog.mockResolvedValue({

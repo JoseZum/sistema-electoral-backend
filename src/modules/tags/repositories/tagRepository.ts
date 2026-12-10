@@ -52,7 +52,7 @@ export async function findTagMembers(tagId: string, db: Queryable = pool): Promi
       s.full_name,
       s.sede,
       s.career,
-      s.degree_level,
+      s.cedula,
       s.is_active
     FROM tag_members tm
     INNER JOIN students s ON s.id = tm.student_id

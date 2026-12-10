@@ -520,7 +520,7 @@ BEGIN
     WHERE s.is_active = false;
 
     -- Upsert de todos los estudiantes entrantes y reactivacion implicita.
-    INSERT INTO students (carnet, full_name, email, sede, career, degree_level, is_active)
+    INSERT INTO students (carnet, full_name, email, sede, career, cedula, is_active)
     SELECT
         NULLIF(trim(x->>'Carnet'), ''),
         NULLIF(trim(x->>'Nombre'), ''),
@@ -545,9 +545,9 @@ BEGIN
                      WHEN EXCLUDED.career = 'NO_ESPECIFICADO' THEN students.career
                      ELSE EXCLUDED.career
                  END,
-        degree_level = CASE
-                           WHEN EXCLUDED.degree_level = 'NO_ESPECIFICADO' THEN students.degree_level
-                           ELSE EXCLUDED.degree_level
+        cedula = CASE
+                           WHEN EXCLUDED.cedula = 'NO_ESPECIFICADO' THEN students.cedula
+                           ELSE EXCLUDED.cedula
                        END,
         is_active = true,
         updated_at = NOW();

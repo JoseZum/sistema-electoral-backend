@@ -21,7 +21,7 @@ const mockDb = vi.hoisted(() => {
     email: string;
     sede: string;
     career: string;
-    degree_level: string;
+    cedula: string;
     is_active: boolean;
     created_at: Date;
     updated_at: Date;
@@ -48,7 +48,7 @@ const mockDb = vi.hoisted(() => {
       email: '',
       sede: '',
       career: '',
-      degree_level: 'Bachillerato',
+      cedula: 'Bachillerato',
       is_active: true,
       created_at: createdAt,
       updated_at: updatedAt,

@@ -6,7 +6,7 @@ import {
   decodeMultipartFileName,
   detectMimeType,
   findMissingFields,
-  guessNationalIdFromDegreeLevel,
+  guessNationalIdFromCedula,
   normalizeDigits,
   normalizePositionName,
   normalizeUnlockedFields,
@@ -104,25 +104,25 @@ describe('splitFullName', () => {
   });
 });
 
-describe('guessNationalIdFromDegreeLevel', () => {
+describe('guessNationalIdFromCedula', () => {
   it('prellena cuando el padron trae la cedula en la columna de grado', () => {
-    expect(guessNationalIdFromDegreeLevel('11933044')).toBe('11933044');
+    expect(guessNationalIdFromCedula('11933044')).toBe('11933044');
   });
 
   it('normaliza guiones y espacios', () => {
-    expect(guessNationalIdFromDegreeLevel('1-1933-0447')).toBe('119330447');
-    expect(guessNationalIdFromDegreeLevel(' 1 1933 0447 ')).toBe('119330447');
+    expect(guessNationalIdFromCedula('1-1933-0447')).toBe('119330447');
+    expect(guessNationalIdFromCedula(' 1 1933 0447 ')).toBe('119330447');
   });
 
   it('devuelve vacio cuando la columna trae el grado academico de verdad', () => {
-    expect(guessNationalIdFromDegreeLevel('Bachillerato')).toBe('');
-    expect(guessNationalIdFromDegreeLevel('Licenciatura')).toBe('');
+    expect(guessNationalIdFromCedula('Bachillerato')).toBe('');
+    expect(guessNationalIdFromCedula('Licenciatura')).toBe('');
   });
 
   it('descarta numeros que no tienen pinta de cedula', () => {
-    expect(guessNationalIdFromDegreeLevel('123')).toBe('');
-    expect(guessNationalIdFromDegreeLevel('1234567890123456')).toBe('');
-    expect(guessNationalIdFromDegreeLevel(null)).toBe('');
+    expect(guessNationalIdFromCedula('123')).toBe('');
+    expect(guessNationalIdFromCedula('1234567890123456')).toBe('');
+    expect(guessNationalIdFromCedula(null)).toBe('');
   });
 });
 

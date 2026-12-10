@@ -38,7 +38,7 @@ async function seedData(): Promise<void> {
   const client = await pool.connect();
   try {
     await client.query(`
-      INSERT INTO students (id, carnet, full_name, email, sede, career, degree_level, is_active)
+      INSERT INTO students (id, carnet, full_name, email, sede, career, cedula, is_active)
       VALUES
         ('11111111-1111-1111-1111-111111111111', 'CARNET-DEMO-001', 'Ana Demo', 'ana.demo.dashboard@demo.test', 'Central', 'Informatica', 'Bachillerato', true),
         ('22222222-2222-2222-2222-222222222222', 'CARNET-DEMO-002', 'Luis Demo', 'luis.demo.dashboard@demo.test', 'Central', 'Electronica', 'Bachillerato', true),
@@ -52,7 +52,7 @@ async function seedData(): Promise<void> {
         email = EXCLUDED.email,
         sede = EXCLUDED.sede,
         career = EXCLUDED.career,
-        degree_level = EXCLUDED.degree_level,
+        cedula = EXCLUDED.cedula,
         is_active = EXCLUDED.is_active,
         updated_at = now();
     `);

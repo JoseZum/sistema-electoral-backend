@@ -19,7 +19,7 @@ export const tagStudentFixtures: StudentFixture[] = [
     email: 'e2e.tags.persona.uno@estudiantec.cr',
     sede: 'Cartago',
     career: 'Ingenieria en Computacion',
-    degree_level: 'Bachillerato',
+    cedula: 'Bachillerato',
   },
   {
     carnet: '2099999102',
@@ -27,7 +27,7 @@ export const tagStudentFixtures: StudentFixture[] = [
     email: 'e2e.tags.persona.dos@estudiantec.cr',
     sede: 'Cartago',
     career: 'Ingenieria en Computacion',
-    degree_level: 'Bachillerato',
+    cedula: 'Bachillerato',
   },
 ];
 

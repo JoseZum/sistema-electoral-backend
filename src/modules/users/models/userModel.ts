@@ -5,7 +5,7 @@ export interface Student {
   email: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
   is_active: boolean;
   created_at: Date;
   updated_at: Date;

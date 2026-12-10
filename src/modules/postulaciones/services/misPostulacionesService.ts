@@ -26,7 +26,7 @@ import {
   canStudentWrite,
   decodeMultipartFileName,
   findMissingFields,
-  guessNationalIdFromDegreeLevel,
+  guessNationalIdFromCedula,
   normalizeDigits,
   normalizeText,
   pickEditableData,
@@ -92,7 +92,7 @@ async function buildPrefill(studentId: string, sessionEmail: string): Promise<Ap
   return {
     ...name,
     email: assertInstitutionalEmail(sessionEmail),
-    national_id: guessNationalIdFromDegreeLevel(student?.degree_level),
+    national_id: guessNationalIdFromCedula(student?.cedula),
     carnet: student?.carnet ?? '',
     sede: student?.sede ?? '',
     career: student?.career ?? '',

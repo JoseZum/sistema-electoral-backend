@@ -98,7 +98,7 @@ describe('padronParser · mapeo por nombre de columna', () => {
       email: 2,
       sede: 3,
       career: 4,
-      degree_level: 5,
+      cedula: 5,
     });
     expect(source.carnet).toBe('header');
   });
@@ -121,7 +121,7 @@ describe('padronParser · mapeo por nombre de columna', () => {
       email: 2,
       sede: 3,
       career: 4,
-      degree_level: 5,
+      cedula: 5,
     });
   });
 
@@ -209,7 +209,7 @@ describe('padronParser · normalización de filas', () => {
     email: 2,
     sede: 3,
     career: 4,
-    degree_level: 5,
+    cedula: 5,
   };
 
   it('convierte el carnet numérico a texto sin notación científica', () => {

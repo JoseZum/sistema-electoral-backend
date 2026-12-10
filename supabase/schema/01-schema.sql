@@ -21,7 +21,7 @@ CREATE TABLE students (
     email           TEXT NOT NULL UNIQUE,
     sede            TEXT NOT NULL,
     career          TEXT NOT NULL,
-    degree_level    TEXT NOT NULL,
+    cedula    TEXT NOT NULL,
     is_active       BOOLEAN DEFAULT true,
     created_at      TIMESTAMPTZ DEFAULT now(),
     updated_at      TIMESTAMPTZ DEFAULT now()

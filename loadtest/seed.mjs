@@ -98,7 +98,7 @@ async function main() {
     for (let start = 0; start < students.length; start += CHUNK) {
       const chunk = students.slice(start, start + CHUNK);
       await client.query(
-        `INSERT INTO students (id, carnet, full_name, email, sede, career, degree_level, is_active)
+        `INSERT INTO students (id, carnet, full_name, email, sede, career, cedula, is_active)
          SELECT * FROM UNNEST($1::uuid[],$2::text[],$3::text[],$4::text[],
            $5::text[],$6::text[],$7::text[],$8::boolean[])`,
         [

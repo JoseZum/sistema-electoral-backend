@@ -21,7 +21,7 @@ describe('authService', () => {
     email: 'student@estudiantec.cr',
     sede: 'Central',
     career: 'Ingenieria en Computacion',
-    degree_level: 'Bachillerato',
+    cedula: 'Bachillerato',
     is_active: true,
     created_at: new Date('2026-01-01T00:00:00.000Z'),
     updated_at: new Date('2026-01-02T00:00:00.000Z'),

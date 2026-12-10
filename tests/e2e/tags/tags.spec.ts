@@ -26,7 +26,7 @@ interface DbStudent {
   email: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
 interface E2EUser {
@@ -53,7 +53,7 @@ interface TagMember {
   full_name: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
   is_active: boolean;
 }
 
@@ -80,7 +80,7 @@ const studentFixtures = [
     email: 'e2e.tags.persona.uno@estudiantec.cr',
     sede: 'Cartago',
     career: 'Ingenieria en Computacion',
-    degree_level: 'Bachillerato',
+    cedula: 'Bachillerato',
   },
   {
     carnet: '2099999102',
@@ -88,7 +88,7 @@ const studentFixtures = [
     email: 'e2e.tags.persona.dos@estudiantec.cr',
     sede: 'Cartago',
     career: 'Ingenieria en Computacion',
-    degree_level: 'Bachillerato',
+    cedula: 'Bachillerato',
   },
 ];
 
@@ -163,7 +163,7 @@ async function seedStoredSession(page: Page, user: E2EUser): Promise<void> {
 
 async function loadAdminUser(): Promise<E2EUser> {
   const result = await pool.query<DbStudent>(
-    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.degree_level
+    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.cedula
      FROM students s
      INNER JOIN admins a ON a.students_id = s.id
      WHERE s.is_active = true
@@ -180,7 +180,7 @@ async function loadAdminUser(): Promise<E2EUser> {
 
 async function loadVoterUser(): Promise<E2EUser> {
   const result = await pool.query<DbStudent>(
-    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.degree_level
+    `SELECT s.id, s.carnet, s.full_name, s.email, s.sede, s.career, s.cedula
      FROM students s
      WHERE s.is_active = true
        AND NOT EXISTS (
@@ -241,7 +241,7 @@ async function resetTagsFixture(): Promise<void> {
 
     for (const student of studentFixtures) {
       await client.query(
-        `INSERT INTO students (carnet, full_name, email, sede, career, degree_level, is_active)
+        `INSERT INTO students (carnet, full_name, email, sede, career, cedula, is_active)
          VALUES ($1, $2, $3, $4, $5, $6, true)`,
         [
           student.carnet,
@@ -249,7 +249,7 @@ async function resetTagsFixture(): Promise<void> {
           student.email,
           student.sede,
           student.career,
-          student.degree_level,
+          student.cedula,
         ]
       );
     }
@@ -263,7 +263,7 @@ async function resetTagsFixture(): Promise<void> {
   }
 
   const result = await pool.query<DbStudent>(
-    `SELECT id, carnet, full_name, email, sede, career, degree_level
+    `SELECT id, carnet, full_name, email, sede, career, cedula
      FROM students
      WHERE email = ANY($1::text[])
      ORDER BY carnet ASC`,

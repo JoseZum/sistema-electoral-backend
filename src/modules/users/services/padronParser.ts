@@ -21,7 +21,7 @@ export type PadronField =
   | 'email'
   | 'sede'
   | 'career'
-  | 'degree_level';
+  | 'cedula';
 
 /** Campos sin los cuales una fila no se puede importar. */
 export const REQUIRED_FIELDS: readonly PadronField[] = ['carnet', 'full_name', 'email'];
@@ -32,7 +32,7 @@ export const PADRON_FIELDS: readonly PadronField[] = [
   'email',
   'sede',
   'career',
-  'degree_level',
+  'cedula',
 ];
 
 /** Cómo se resolvió el mapeo de cada campo, para que la UI pueda mostrarlo. */
@@ -164,9 +164,9 @@ function columnLetter(index: number): string {
  * El orden importa: los campos se resuelven de arriba hacia abajo, así que los
  * identificadores más específicos van primero.
  *
- * `cedula` va en `degree_level` a propósito: el padrón institucional dejó de
- * mandar el grado académico en esa columna y hoy trae la cédula (ver
- * `postulaciones/services/applicationRules.ts`).
+ * `cedula` antes se llamaba `degree_level`: el padrón institucional dejó de
+ * mandar el grado académico y hoy trae la cédula, así que los alias de grado
+ * se conservan para archivos viejos.
  */
 const FIELD_ALIASES: Record<PadronField, string[]> = {
   carnet: [
@@ -192,7 +192,7 @@ const FIELD_ALIASES: Record<PadronField, string[]> = {
     'carrera', 'programaacademico', 'plandeestudios', 'unidadacademica',
     'areaacademica', 'programa', 'escuela', 'plan', 'departamento', 'career', 'major',
   ],
-  degree_level: [
+  cedula: [
     'gradoacademico', 'nivelacademico', 'numerodecedula', 'nrocedula', 'cedula',
     'documento', 'datoinstitucional', 'grado', 'nivel', 'degree',
   ],
@@ -205,7 +205,7 @@ const RESOLUTION_ORDER: readonly PadronField[] = [
   'full_name',
   'sede',
   'career',
-  'degree_level',
+  'cedula',
 ];
 
 const ALL_ALIASES = new Set(Object.values(FIELD_ALIASES).flat());
@@ -441,7 +441,7 @@ function inferByContent(
     claim('full_name', best((column) => ratio(column.samples, looksLikePersonName), 0.6));
   }
 
-  // `degree_level` no se infiere: es opcional y adivinarlo mal ensucia el padrón.
+  // `cedula` no se infiere: es opcional y adivinarlo mal ensucia el padrón.
   return found;
 }
 
@@ -547,7 +547,7 @@ export function applyMapping(
       Correo: read(row, 'email'),
       Sede: read(row, 'sede') || null,
       Carrera: read(row, 'career') || null,
-      Grado: read(row, 'degree_level') || 'NO_ESPECIFICADO',
+      Grado: read(row, 'cedula') || 'NO_ESPECIFICADO',
     };
 
     const problem = describeInvalidRow(parsed);

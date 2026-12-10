@@ -7,7 +7,7 @@ export interface DbStudent {
   email: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
 export interface E2EUser {
@@ -26,7 +26,7 @@ export interface StudentFixture {
   email: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
 export const seedSessionUsers: Record<E2ERole, E2EUser> = {
@@ -56,7 +56,7 @@ export const padronStudentFixture: StudentFixture = {
   email: 'e2e.padron.persona@estudiantec.cr',
   sede: 'Cartago',
   career: 'Ingenieria en Computacion',
-  degree_level: 'Bachillerato',
+  cedula: 'Bachillerato',
 };
 
 export const auditStudentFixture = {

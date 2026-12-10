@@ -61,7 +61,7 @@ export function splitFullName(fullName?: string | null): {
 }
 
 /**
- * Intenta recuperar la cedula desde la columna `degree_level` del padron.
+ * Intenta recuperar la cedula desde la columna `cedula` del padron (antes `degree_level`).
  *
  * En el padron actual esa columna dejo de traer el grado academico
  * ("Bachillerato") y trae el numero de identificacion. Como no es fiable,
@@ -69,8 +69,8 @@ export function splitFullName(fullName?: string | null): {
  * cualquier otro caso se devuelve vacio y el estudiante lo escribe a mano.
  * El campo nunca se bloquea.
  */
-export function guessNationalIdFromDegreeLevel(degreeLevel?: string | null): string {
-  const normalized = (degreeLevel || '').replace(/[\s-]/g, '');
+export function guessNationalIdFromCedula(cedula?: string | null): string {
+  const normalized = (cedula || '').replace(/[\s-]/g, '');
   return /^\d{8,12}$/.test(normalized) ? normalized : '';
 }
 

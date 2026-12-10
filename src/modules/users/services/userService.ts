@@ -169,7 +169,7 @@ const FIELD_LABELS: Record<PadronField, string> = {
   email: 'el correo',
   sede: 'la sede',
   career: 'la carrera',
-  degree_level: 'el grado',
+  cedula: 'la cédula',
 };
 
 /** Nombra solo los campos que faltan, no la lista completa de obligatorios. */
