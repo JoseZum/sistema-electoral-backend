@@ -43,7 +43,7 @@ env:
 jobs:
   branch-policy:
     name: 0) Branch Policy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Allow only dev pull requests into main
         shell: bash
@@ -59,7 +59,7 @@ jobs:
 
   vitest-unit-testing:
     name: 1) Vitest Unit Testing
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: branch-policy
     steps:
@@ -81,7 +81,7 @@ jobs:
 
   vitest-integration-testing:
     name: 2) Vitest Integration Testing
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: vitest-unit-testing
     steps:
@@ -103,7 +103,7 @@ jobs:
 
   playwright-e2e-testing:
     name: 3) Playwright E2E Testing
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     needs: vitest-integration-testing
     steps:
@@ -203,7 +203,7 @@ jobs:
 
   vulnerability-audit:
     name: 4) Vulnerability Audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: playwright-e2e-testing
     steps:
@@ -225,7 +225,7 @@ jobs:
 
   concurrency-testing:
     name: 5) Concurrency Testing
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     needs: vulnerability-audit
     steps:
@@ -250,7 +250,7 @@ jobs:
 
   gitleaks-secret-scanning:
     name: 6) Gitleaks Secret Scanning
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: concurrency-testing
     steps:
@@ -268,7 +268,7 @@ jobs:
 
   codeql:
     name: 7) CodeQL
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: gitleaks-secret-scanning
     steps:
@@ -287,7 +287,7 @@ jobs:
 
   owasp-zap:
     name: 8) OWASP ZAP
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     needs: codeql
     steps:
@@ -322,7 +322,7 @@ jobs:
 
   promote-dev-to-main:
     name: 9) Promote Dev To Main
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: owasp-zap
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
