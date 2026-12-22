@@ -42,6 +42,22 @@ export async function getMyForms(req: Request, res: Response, next: NextFunction
   }
 }
 
+export async function getMyData(req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json(await service.getMyData(getSession(req).studentId));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function withdrawMyApplications(req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json(await service.withdrawMyApplications(getSession(req).studentId, getAuditActor(req)));
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getMyApplication(req: Request, res: Response, next: NextFunction) {
   try {
     const { studentId, email } = getSession(req);
@@ -72,7 +88,13 @@ export async function submitMyApplication(req: Request, res: Response, next: Nex
   try {
     const { studentId, email } = getSession(req);
     res.json(
-      await service.submitMyApplication(req.params.formId as string, studentId, email, getAuditActor(req))
+      await service.submitMyApplication(
+        req.params.formId as string,
+        studentId,
+        email,
+        req.body?.consent_version,
+        getAuditActor(req)
+      )
     );
   } catch (error) {
     next(error);

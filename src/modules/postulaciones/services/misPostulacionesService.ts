@@ -12,12 +12,14 @@ import {
   AuditActor,
   MyApplicationDetail,
   MyApplicationFormSummary,
+  MyData,
   SaveApplicationDto,
 } from '../models/postulacionModel';
 import {
   FIELD_LABELS,
   FileFieldKey,
   MAX_FILE_BYTES,
+  PRIVACY_VERSION,
   isFileFieldKey,
 } from '../constants/applicationFields';
 import {
@@ -37,7 +39,7 @@ import {
 
 async function withOptionalAudit<T>(
   actor: AuditActor | undefined,
-  fn: (client?: PoolClient) => Promise<T>
+  fn: (client: PoolClient) => Promise<T>
 ): Promise<T> {
   if (actor?.id || actor?.carnet || actor?.ip) {
     return withAuditContext(actor, (client) => fn(client));
@@ -257,11 +259,15 @@ export async function saveMyApplication(
  *
  * "Impedir que el usuario envie el formulario si no ha llenado todas las
  * opciones": si falta algo se devuelve 400 con la lista de lo que falta.
+ *
+ * Exige ademas la autorizacion para tratar sus datos (Ley 8968, art. 5). Al reenviar no se
+ * vuelve a pedir si ya acepto la version vigente del aviso.
  */
 export async function submitMyApplication(
   formId: string,
   studentId: string,
   sessionEmail: string,
+  consentVersion?: number,
   actor?: AuditActor
 ): Promise<MyApplicationDetail> {
   const { application } = await getWritableApplication(formId, studentId, sessionEmail, actor);
@@ -280,7 +286,19 @@ export async function submitMyApplication(
     );
   }
 
-  await withOptionalAudit(actor, (client) => repo.markApplicationSubmitted(application.id, client));
+  if (consentVersion !== PRIVACY_VERSION && application.consent_version !== PRIVACY_VERSION) {
+    throw badRequest(
+      'APPLICATION_CONSENT_REQUIRED',
+      'Para enviar la postulación debes autorizar el uso de tus datos. Si ya lo hiciste, recarga la página: el aviso de privacidad cambió'
+    );
+  }
+
+  const submitted = await withOptionalAudit(actor, (client) =>
+    repo.markApplicationSubmitted(application.id, PRIVACY_VERSION, client)
+  );
+  if (!submitted) {
+    throw conflict('APPLICATION_CHANGED', 'La postulación cambió mientras se enviaba. Recarga la página');
+  }
 
   return getMyApplication(formId, studentId, sessionEmail);
 }
@@ -394,4 +412,39 @@ export async function getMyFile(
   }
 
   return file;
+}
+
+// ============================================
+// MIS DATOS (acceso y borrado, Ley 8968)
+// ============================================
+
+export async function getMyData(studentId: string): Promise<MyData> {
+  const [student, applications, votedIn] = await Promise.all([
+    findStudentById(studentId),
+    repo.findMyApplicationsData(studentId),
+    repo.findVotedElectionTitles(studentId),
+  ]);
+  if (!student) {
+    throw notFound('STUDENT_NOT_FOUND', 'No se encontraron tus datos en el padrón');
+  }
+
+  return {
+    student: {
+      full_name: student.full_name,
+      carnet: student.carnet,
+      email: student.email,
+      // La columna antes guardaba el grado académico: «Bachillerato» no es una identificación.
+      cedula: guessNationalIdFromCedula(student.cedula) || null,
+      sede: student.sede,
+      career: student.career,
+    },
+    applications,
+    voted_in: votedIn,
+  };
+}
+
+/** Retira la autorización: borra los datos de todas sus postulaciones. No se puede deshacer. */
+export async function withdrawMyApplications(studentId: string, actor?: AuditActor): Promise<MyData> {
+  await withOptionalAudit(actor, (client) => repo.withdrawMyApplications(studentId, client));
+  return getMyData(studentId);
 }

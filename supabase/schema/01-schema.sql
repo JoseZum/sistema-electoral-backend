@@ -9,7 +9,7 @@ CREATE TYPE election_status AS ENUM ('DRAFT', 'SCHEDULED', 'OPEN', 'CLOSED', 'SC
 CREATE TYPE auth_method_type AS ENUM ('MICROSOFT');
 CREATE TYPE voter_source_type AS ENUM ('FULL_PADRON', 'FILTERED', 'MANUAL', 'TAG');
 CREATE TYPE application_form_status AS ENUM ('DRAFT', 'SCHEDULED', 'OPEN', 'CLOSED', 'ARCHIVED');
-CREATE TYPE application_status AS ENUM ('DRAFT', 'SUBMITTED', 'APPROVED', 'CONDITIONED', 'REJECTED');
+CREATE TYPE application_status AS ENUM ('DRAFT', 'SUBMITTED', 'APPROVED', 'CONDITIONED', 'REJECTED', 'WITHDRAWN');
 
 -- ============================================
 -- PADRON ESTUDIANTIL
@@ -362,6 +362,11 @@ CREATE TABLE applications (
     reviewed_by         UUID REFERENCES students(id),
     reviewed_at         TIMESTAMPTZ,
     submitted_at        TIMESTAMPTZ,
+
+    -- Version del aviso de privacidad aceptada, y cuando se borraron los datos personales.
+    consent_version     SMALLINT,
+    consent_at          TIMESTAMPTZ,
+    data_erased_at      TIMESTAMPTZ,
 
     created_at          TIMESTAMPTZ DEFAULT now(),
     updated_at          TIMESTAMPTZ DEFAULT now(),

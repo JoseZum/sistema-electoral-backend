@@ -69,7 +69,7 @@ export const reviewApplicationErrors: { fields: FieldErrors } = {
   },
 };
 export const applicationFiltersSchema = z.object({
-  status: z.enum(['DRAFT', 'SUBMITTED', 'APPROVED', 'CONDITIONED', 'REJECTED']).optional(),
+  status: z.enum(['DRAFT', 'SUBMITTED', 'APPROVED', 'CONDITIONED', 'REJECTED', 'WITHDRAWN']).optional(),
 });
 
 export const reviewApplicationSchema = z.object({
@@ -78,6 +78,8 @@ export const reviewApplicationSchema = z.object({
   unlocked_fields: z.array(z.string().max(100)).optional(),
   correction_deadline: dateTimeSchema.nullable().optional(),
 });
+
+export const submitApplicationSchema = z.object({ consent_version: z.number().int().optional() });
 
 // Drafts may be incomplete. Completeness and editable fields depend on the
 // application's current state and are checked by the service on save/submit.

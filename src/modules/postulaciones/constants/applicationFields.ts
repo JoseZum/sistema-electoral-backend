@@ -88,6 +88,12 @@ export const FIELD_LABELS: Record<ApplicationFieldKey, string> = {
 /** Dominio institucional exigido por el cliente. */
 export const REQUIRED_EMAIL_DOMAIN = '@estudiantec.cr';
 
+/**
+ * Versión vigente del aviso de privacidad (página /privacidad del frontend).
+ * Si cambia el texto se sube aquí y en el frontend, y se vuelve a pedir la autorización.
+ */
+export const PRIVACY_VERSION = 1;
+
 /** Tipos MIME aceptados: "solo imágenes o PDF". */
 export const ALLOWED_MIME_TYPES = [
   'application/pdf',

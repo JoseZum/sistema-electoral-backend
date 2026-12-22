@@ -6,7 +6,7 @@ import { badRequest } from '../../../errors/httpErrors';
 import { ALLOWED_MIME_TYPES, MAX_FILE_BYTES } from '../constants/applicationFields';
 import * as controller from '../controllers/misPostulacionesController';
 import { validateBody, validateUuidParam } from '../../../middleware/validateRequest';
-import { saveApplicationSchema } from '../schemas/postulacionSchemas';
+import { saveApplicationSchema, submitApplicationSchema } from '../schemas/postulacionSchemas';
 
 const router = Router();
 
@@ -75,9 +75,13 @@ router.param('fileId', validateUuidParam);
 router.get('/', controller.getMyForms);
 router.get('/archivos/:fileId', controller.getMyFile);
 
+// Antes de /:formId, que si no se tragaría la ruta.
+router.get('/datos', controller.getMyData);
+router.delete('/datos', controller.withdrawMyApplications);
+
 router.get('/:formId', controller.getMyApplication);
 router.put('/:formId', validateBody(saveApplicationSchema), controller.saveMyApplication);
-router.post('/:formId/enviar', controller.submitMyApplication);
+router.post('/:formId/enviar', validateBody(submitApplicationSchema), controller.submitMyApplication);
 
 router.post('/:formId/archivos/:fieldKey', uploadSingleFile, controller.uploadMyFile);
 router.delete('/:formId/archivos/:fileId', controller.deleteMyFile);

@@ -35,6 +35,7 @@ const APPLICATION_STATUSES: ApplicationStatus[] = [
   'APPROVED',
   'CONDITIONED',
   'REJECTED',
+  'WITHDRAWN',
 ];
 
 /**
@@ -698,6 +699,10 @@ export async function reviewApplication(
     );
   }
 
+  if (application.status === 'WITHDRAWN') {
+    throw conflict('APPLICATION_WITHDRAWN', 'El estudiante retiró esta postulación y sus datos se borraron');
+  }
+
   const unlockedFields =
     data.decision === 'CONDITIONED' ? normalizeUnlockedFields(data.unlocked_fields) : [];
 
@@ -735,7 +740,10 @@ export async function reviewApplication(
       reviewerId: actor?.id ?? null,
     };
 
-    await repo.applyReview(id, payload, client);
+    // null: el estudiante la retiró entre la lectura de arriba y este punto.
+    if (!(await repo.applyReview(id, payload, client))) {
+      throw conflict('APPLICATION_WITHDRAWN', 'El estudiante retiró esta postulación y sus datos se borraron');
+    }
     await repo.insertReview(id, payload, client);
   });
 

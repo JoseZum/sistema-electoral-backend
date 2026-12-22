@@ -80,6 +80,9 @@ const mockRepo = vi.hoisted(() => ({
   deleteFile: vi.fn(),
   buildApplicationDetail: vi.fn(),
   findFormsForStudent: vi.fn(),
+  findMyApplicationsData: vi.fn(),
+  findVotedElectionTitles: vi.fn(),
+  withdrawMyApplications: vi.fn(),
 }));
 
 vi.mock('../../../src/config/database', () => ({ pool: mockDatabase.pool }));
@@ -463,6 +466,20 @@ describe('POST /api/postulaciones/respuestas/:id/revision', () => {
     expect(body.code).toBe('APPLICATION_NOT_SUBMITTED');
   });
 
+  it('no deja resolver una postulacion que el estudiante retiro', async () => {
+    mockRepo.findApplicationById.mockResolvedValueOnce({ ...draftApplication, status: 'WITHDRAWN' });
+
+    const { response, body } = await request(
+      'POST',
+      `/api/postulaciones/respuestas/${APPLICATION_ID}/revision`,
+      { token: 'admin-token', body: { decision: 'APPROVED' } }
+    );
+
+    expect(response.status).toBe(409);
+    expect(body.code).toBe('APPLICATION_WITHDRAWN');
+    expect(mockRepo.applyReview).not.toHaveBeenCalled();
+  });
+
   it('exige al menos un campo desbloqueado al condicionar', async () => {
     const { response, body } = await request('POST', path, {
       token: 'admin-token',
@@ -662,6 +679,99 @@ describe('/api/mis-postulaciones (estudiante)', () => {
     expect(body.code).toBe('APPLICATION_INCOMPLETE');
     expect(String(body.error)).toContain('Informe de matrícula');
     expect(mockRepo.markApplicationSubmitted).not.toHaveBeenCalled();
+  });
+
+  describe('autorizacion para tratar los datos', () => {
+    const completa = {
+      ...draftApplication,
+      last_name_1: 'RUIZ', last_name_2: 'ZUMBADO', first_name: 'JOSE', national_id: '119330440',
+      carnet: '2020000001', phone: '88887777', sede: 'Cartago', career: 'Computacion',
+      consent_version: null,
+    };
+    const archivos = ['enrollment_report', 'id_copy', 'carnet_copy', 'tdf_letter', 'th_letter'];
+    const enviar = (body?: unknown) =>
+      request('POST', `/api/mis-postulaciones/${FORM_ID}/enviar`, { token: 'voter-token', body });
+
+    beforeEach(() => {
+      mockRepo.findApplicationByStudent.mockResolvedValue(completa);
+      mockRepo.findFilesByApplication.mockResolvedValue(archivos.map((field_key) => ({ field_key })));
+      mockRepo.markApplicationSubmitted.mockResolvedValue({ ...completa, status: 'SUBMITTED' });
+    });
+
+    it.each([undefined, {}, { consent_version: 0 }, { consent_version: 99 }])(
+      'no envia sin aceptar la version vigente del aviso: %j',
+      async (body) => {
+        const result = await enviar(body);
+        expect(result.response.status).toBe(400);
+        expect(result.body.code).toBe('APPLICATION_CONSENT_REQUIRED');
+        expect(mockRepo.markApplicationSubmitted).not.toHaveBeenCalled();
+      }
+    );
+
+    it('guarda la version aceptada al enviar', async () => {
+      const { response } = await enviar({ consent_version: 1 });
+      expect(response.status).toBe(200);
+      expect(mockRepo.markApplicationSubmitted).toHaveBeenCalledWith(APPLICATION_ID, 1, expect.anything());
+    });
+
+    it('no la vuelve a pedir al reenviar si ya acepto esa version', async () => {
+      mockRepo.findApplicationByStudent.mockResolvedValue({
+        ...completa, status: 'CONDITIONED', consent_version: 1, correction_deadline: '2999-01-01T00:00:00Z',
+      });
+      expect((await enviar()).response.status).toBe(200);
+    });
+
+    it('responde 409 si la postulacion se retiro mientras se enviaba', async () => {
+      mockRepo.markApplicationSubmitted.mockResolvedValue(null);
+      const { response, body } = await enviar({ consent_version: 1 });
+      expect(response.status).toBe(409);
+      expect(body.code).toBe('APPLICATION_CHANGED');
+    });
+
+    it('no deja volver a postularse despues de retirarse', async () => {
+      mockRepo.findApplicationByStudent.mockResolvedValue({ ...completa, status: 'WITHDRAWN' });
+      const { response, body } = await enviar({ consent_version: 1 });
+      expect(response.status).toBe(409);
+      expect(body.code).toBe('APPLICATION_WITHDRAWN');
+    });
+  });
+
+  describe('mis datos', () => {
+    beforeEach(() => {
+      mockRepo.findMyApplicationsData.mockResolvedValue([]);
+      mockRepo.findVotedElectionTitles.mockResolvedValue(['Eleccion 2026']);
+      mockRepo.withdrawMyApplications.mockResolvedValue(1);
+    });
+
+    it.each(['GET', 'DELETE'])('%s exige sesion', async (method) => {
+      expect((await request(method, '/api/mis-postulaciones/datos')).response.status).toBe(401);
+      expect(mockRepo.withdrawMyApplications).not.toHaveBeenCalled();
+    });
+
+    it('devuelve solo los datos de quien pregunta', async () => {
+      const { response, body } = await request('GET', '/api/mis-postulaciones/datos', { token: 'voter-token' });
+      expect(response.status).toBe(200);
+      expect(body.voted_in).toEqual(['Eleccion 2026']);
+      expect(mockStudentRepo.findStudentById).toHaveBeenCalledWith(VOTER_STUDENT_ID);
+      expect(mockRepo.findMyApplicationsData).toHaveBeenCalledWith(VOTER_STUDENT_ID);
+      expect(mockRepo.findVotedElectionTitles).toHaveBeenCalledWith(VOTER_STUDENT_ID);
+    });
+
+    it.each([
+      ['Bachillerato', null],
+      ['1-1823-0456', '118230456'],
+    ])('con cedula %s en el padron responde %s', async (cedula, expected) => {
+      const student = await mockStudentRepo.findStudentById(VOTER_STUDENT_ID);
+      mockStudentRepo.findStudentById.mockResolvedValue({ ...student!, cedula });
+      const { body } = await request('GET', '/api/mis-postulaciones/datos', { token: 'voter-token' });
+      expect(body.student.cedula).toBe(expected);
+    });
+
+    it('borra solo las postulaciones de quien lo pide', async () => {
+      const { response } = await request('DELETE', '/api/mis-postulaciones/datos', { token: 'other-token' });
+      expect(response.status).toBe(200);
+      expect(mockRepo.withdrawMyApplications).toHaveBeenCalledWith(OTHER_STUDENT_ID, expect.anything());
+    });
   });
 });
 

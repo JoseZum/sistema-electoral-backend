@@ -13,6 +13,7 @@ import {
   ApplicationSummary,
   ApplicationStatus,
   CreateApplicationFormDto,
+  MyApplicationData,
   MyApplicationFormSummary,
   ReviewApplicationDto,
   SaveApplicationDto,
@@ -508,14 +509,19 @@ export async function updateApplicationData(
 
   params.push(id);
   const result = await db.query<Application>(
-    `UPDATE applications SET ${fields.join(', ')} WHERE id = $${idx} RETURNING *`,
+    `UPDATE applications SET ${fields.join(', ')} WHERE id = $${idx} AND status <> 'WITHDRAWN' RETURNING *`,
     params
   );
   return result.rows[0] || null;
 }
 
+/**
+ * El filtro por estado evita que un envío cruzado con el retiro de la autorización reviva la
+ * postulación. `consent_at` conserva la fecha original si la versión del aviso no cambió.
+ */
 export async function markApplicationSubmitted(
   id: string,
+  consentVersion: number,
   db: Queryable = pool
 ): Promise<Application | null> {
   const result = await db.query<Application>(
@@ -523,10 +529,12 @@ export async function markApplicationSubmitted(
      SET status = 'SUBMITTED',
          submitted_at = now(),
          unlocked_fields = NULL,
-         correction_deadline = NULL
-     WHERE id = $1
+         correction_deadline = NULL,
+         consent_at = CASE WHEN consent_version = $2::smallint THEN consent_at ELSE now() END,
+         consent_version = $2::smallint
+     WHERE id = $1 AND status IN ('DRAFT', 'CONDITIONED')
      RETURNING *`,
-    [id]
+    [id, consentVersion]
   );
   return result.rows[0] || null;
 }
@@ -546,7 +554,7 @@ export async function applyReview(
          correction_deadline = $4,
          reviewed_by = $5,
          reviewed_at = now()
-     WHERE id = $6
+     WHERE id = $6 AND status <> 'WITHDRAWN'
      RETURNING *`,
     [
       data.decision,
@@ -722,4 +730,68 @@ export async function findFormsForStudent(
     [studentId]
   );
   return result.rows;
+}
+
+// ============================================
+// MIS DATOS (acceso y borrado, Ley 8968)
+// ============================================
+
+export async function findMyApplicationsData(
+  studentId: string,
+  db: Queryable = pool
+): Promise<MyApplicationData[]> {
+  const result = await db.query<MyApplicationData>(
+    `SELECT a.id, a.status, a.last_name_1, a.last_name_2, a.first_name, a.email, a.national_id,
+            a.carnet, a.phone, a.sede, a.career, a.review_comment, a.submitted_at,
+            a.consent_version, a.consent_at, a.data_erased_at,
+            f.title AS form_title,
+            p.name AS position_name,
+            -- Mismo plazo que fn_purge_expired_applications.
+            f.end_time + interval '6 months' AS erase_on,
+            ARRAY(SELECT x.file_name FROM application_files x
+                  WHERE x.application_id = a.id ORDER BY x.uploaded_at) AS file_names
+     FROM applications a
+     JOIN application_forms f ON f.id = a.form_id
+     LEFT JOIN application_positions p ON p.id = a.position_id
+     WHERE a.student_id = $1
+     ORDER BY a.created_at DESC`,
+    [studentId]
+  );
+  return result.rows;
+}
+
+/** Solo títulos donde ya votó: no revela elecciones en borrador ni la opción elegida. */
+export async function findVotedElectionTitles(
+  studentId: string,
+  db: Queryable = pool
+): Promise<string[]> {
+  const result = await db.query<{ title: string }>(
+    `SELECT e.title FROM election_voters ev JOIN elections e ON e.id = ev.election_id
+     WHERE ev.student_id = $1 AND ev.token_used ORDER BY e.start_time DESC NULLS LAST`,
+    [studentId]
+  );
+  return result.rows.map((row) => row.title);
+}
+
+/**
+ * Retira las postulaciones de la persona y borra sus datos.
+ *
+ * El estado se cambia primero y por separado: así la bitácora registra solo ese cambio, sin los
+ * valores borrados. Los borradores nunca llegaron al Tribunal, así que se eliminan completos.
+ */
+export async function withdrawMyApplications(studentId: string, db: Queryable): Promise<number> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT id FROM applications WHERE student_id = $1 AND data_erased_at IS NULL FOR UPDATE`,
+    [studentId]
+  );
+  if (rows.length === 0) return 0;
+
+  const ids = [rows.map((row) => row.id)];
+  await db.query(
+    `UPDATE applications SET status = 'WITHDRAWN' WHERE id = ANY($1) AND status <> 'DRAFT'`,
+    ids
+  );
+  await db.query('SELECT fn_erase_application_data($1)', ids);
+  await db.query(`DELETE FROM applications WHERE id = ANY($1) AND status = 'DRAFT'`, ids);
+  return rows.length;
 }

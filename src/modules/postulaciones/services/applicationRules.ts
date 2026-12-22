@@ -176,6 +176,16 @@ export function canStudentWrite(
     };
   }
 
+  if (status === 'WITHDRAWN') {
+    return {
+      allowed: false,
+      reason: {
+        code: 'APPLICATION_WITHDRAWN',
+        message: 'Retiraste esta postulación y sus datos se borraron',
+      },
+    };
+  }
+
   // Ya enviada y a la espera de revisión: se congela hasta que el admin la
   // resuelva. Solo un CONDITIONED la vuelve a abrir, y solo en parte.
   if (status === 'SUBMITTED') {

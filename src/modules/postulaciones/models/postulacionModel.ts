@@ -7,7 +7,9 @@ export type ApplicationStatus =
   | 'SUBMITTED'
   | 'APPROVED'
   | 'CONDITIONED'
-  | 'REJECTED';
+  | 'REJECTED'
+  /** El estudiante retiró su autorización: ya no hay datos personales. */
+  | 'WITHDRAWN';
 
 /** Decisiones que puede tomar el admin al revisar. */
 export type ReviewDecision = Extract<
@@ -84,6 +86,9 @@ export interface Application {
   reviewed_by: string | null;
   reviewed_at: string | null;
   submitted_at: string | null;
+  consent_version: number | null;
+  consent_at: string | null;
+  data_erased_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -227,6 +232,27 @@ export interface MyApplicationDetail {
   positions: ApplicationPosition[];
   sedes: string[];
   careers: string[];
+}
+
+/** Lo que guarda el sistema sobre las postulaciones de una persona. */
+export type MyApplicationData = Pick<
+  Application,
+  | 'id' | 'status' | 'last_name_1' | 'last_name_2' | 'first_name' | 'email' | 'national_id'
+  | 'carnet' | 'phone' | 'sede' | 'career' | 'review_comment' | 'submitted_at'
+  | 'consent_version' | 'consent_at' | 'data_erased_at'
+> & {
+  form_title: string;
+  position_name: string | null;
+  file_names: string[];
+  /** Cuándo se borran solos: 6 meses después del cierre. */
+  erase_on: string | null;
+};
+
+export interface MyData {
+  student: Record<'full_name' | 'carnet' | 'email' | 'cedula' | 'sede' | 'career', string | null>;
+  applications: MyApplicationData[];
+  /** Títulos de las votaciones en las que ya participó. Nunca qué votó. */
+  voted_in: string[];
 }
 
 export interface AuditActor {
