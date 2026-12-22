@@ -413,6 +413,15 @@ describe('votingRepository', () => {
       expect(mockPool.query).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps results hidden while a closed election still needs its scrutiny keys', async () => {
+      mockPool.query.mockResolvedValueOnce({
+        rows: [{ title: 'Con llaves', status: 'CLOSED', allow_suboptions: false, requires_keys: true }],
+      });
+
+      expect(await getPublicResults('election-1')).toBeNull();
+      expect(mockPool.query).toHaveBeenCalledTimes(1);
+    });
+
     it('returns parsed public results for closed elections', async () => {
       mockPool.query
         .mockResolvedValueOnce({

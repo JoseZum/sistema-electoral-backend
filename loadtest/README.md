@@ -17,6 +17,7 @@ concurrencia alta. Corren contra un **Postgres local aislado** — nunca contra 
 | `vote-load.js` | Votación realista: cada votante emite 1 voto | 0 errores, 0 rate-limit a votantes legítimos, p95 < 1.5 s |
 | `double-vote.js` | Ataque de doble voto: muchas peticiones con el MISMO token | **exactamente 1 voto aceptado**, 0 errores |
 | `capacity.js` | Punto de quiebre: sube la tasa por escalones y clasifica los fallos por causa | ninguno — el objetivo es *llegar* al fallo y verlo |
+| `endpoints.js` | Capacidad de cada ruta GET por separado (votante y admin), con `-e VUS=50 -e SECS=4` | ninguno — imprime req/s, p95 y errores por ruta |
 | `conn-ceiling.mjs` | Cuántas conexiones simultáneas concede el servidor | el número, y si el rechazo es limpio o un cuelgue |
 | `monitor.mjs` | Qué pasa *dentro* de Postgres durante la corrida (CSV) | conexiones activas, esperas de lock, CPU del host |
 | `verify.mjs` | Integridad en la BD (fuente de verdad) | sin doble voto, conteos cuadran, secreto del voto |
@@ -24,6 +25,10 @@ concurrencia alta. Corren contra un **Postgres local aislado** — nunca contra 
 > **Por qué `capacity.js` y no solo `vote-load.js`:** `vote-load.js` usa VUs fijos, así que cuando
 > el sistema se pone lento la propia carga se frena y el límite real queda escondido.
 > `capacity.js` usa `ramping-arrival-rate`, que sostiene la tasa objetivo aunque suba la latencia.
+
+> **Mide siempre en modo anónimo** (`ELECTION_MODE=anonymous` en `.env.loadtest`) y con el padrón
+> real (`VOTERS=10000` o más). La siembra por defecto es `named` y no pasa por `voting_tokens`:
+> así quedó oculto que cada voto anónimo regeneraba los tokens de todo el padrón (~1 voto/s).
 
 ## Guarda de seguridad (`guard.mjs`)
 `seed.mjs`, `verify.mjs`, `cleanup.mjs` y `monitor.mjs` validan el destino antes de abrir el pool:

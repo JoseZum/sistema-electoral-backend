@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../src/modules/voting/repositories/votingRepository');
 vi.mock('../../../src/modules/elections/repositories/electionRepository');
+vi.mock('../../../src/config/audit-context', () => ({
+  withAuditContext: (_actor: unknown, fn: (client: unknown) => unknown) => fn({}),
+}));
 vi.mock('../../../src/observability/metrics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../src/observability/metrics')>()),
   recordVoteCast: vi.fn(),
@@ -225,9 +228,35 @@ describe('votingService', () => {
       expect(result).toEqual({ ...mockElectionAccess, options: mockOptions });
       expect(syncAutomaticStatuses).toHaveBeenCalledOnce();
       expect(votingRepo.findElectionForVoting).toHaveBeenCalledWith('election-1', 'student-1');
-      expect(votingRepo.listPendingAnonymousVoters).toHaveBeenCalledWith('election-1');
+      expect(votingRepo.listPendingAnonymousVoters).toHaveBeenCalledWith('election-1', expect.anything());
       expect(votingRepo.insertMissingVotingTokens).toHaveBeenCalledOnce();
       expect(votingRepo.findElectionOptions).toHaveBeenCalledWith('election-1');
+    });
+
+    it.each([
+      ['already has a token', { has_voted: false }, { token_encrypted: 'x' }],
+      ['already voted', { has_voted: true }, null],
+    ])('does not walk the whole padron when the voter %s', async (_name, access, token) => {
+      vi.mocked(votingRepo.findElectionForVoting).mockResolvedValue({ ...mockElectionAccess, ...access });
+      vi.mocked(votingRepo.findElectionOptions).mockResolvedValue(mockOptions);
+      vi.mocked(votingRepo.findVotingTokenByStudent).mockResolvedValue(token);
+
+      await getElectionForVoting('election-1', 'ana@estudiantec.cr');
+
+      expect(votingRepo.listPendingAnonymousVoters).not.toHaveBeenCalled();
+    });
+
+    it('does not walk the padron again when another request created the token while it waited', async () => {
+      vi.mocked(votingRepo.findElectionForVoting).mockResolvedValue(mockElectionAccess);
+      vi.mocked(votingRepo.findElectionOptions).mockResolvedValue(mockOptions);
+      vi.mocked(votingRepo.findVotingTokenByStudent)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({ token_encrypted: 'x' });
+
+      await getElectionForVoting('election-1', 'ana@estudiantec.cr');
+
+      expect(votingRepo.lockElectionTokens).toHaveBeenCalledOnce();
+      expect(votingRepo.listPendingAnonymousVoters).not.toHaveBeenCalled();
     });
 
     it('throws forbidden when the voter has no access to the election', async () => {
@@ -316,6 +345,7 @@ describe('votingService', () => {
         'option-1',
         expectedHash
       );
+      expect(votingRepo.listPendingAnonymousVoters).not.toHaveBeenCalled();
       expect(recordVoteCast).toHaveBeenCalledWith({
         election_id: 'election-1',
         anonymous: 'true',

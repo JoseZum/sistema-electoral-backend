@@ -656,7 +656,9 @@ export async function createElection(data: CreateElectionRequestDto, actor?: Aud
     return created;
   });
 
-  if (createdElection.status === 'OPEN' && createdElection.is_anonymous) {
+  // Tambien al programarla: si los tokens se generan cuando la urna se abre sola, los primeros
+  // votantes esperan a que se cree el lote de todo el padron.
+  if (['SCHEDULED', 'OPEN'].includes(createdElection.status) && createdElection.is_anonymous) {
     await prepareAnonymousVotingTokensForElection(createdElection.id);
   }
 
@@ -819,14 +821,14 @@ export async function changeStatus(id: string, newStatus: Election['status'] | '
     return updated;
   });
 
-  if (updatedElection?.status === 'OPEN' && updatedElection.is_anonymous) {
+  if (updatedElection?.is_anonymous && ['SCHEDULED', 'OPEN'].includes(updatedElection.status)) {
     await prepareAnonymousVotingTokensForElection(id);
   }
 
   return updatedElection;
 }
 
-export async function addOption(electionId: string, data: CreateOptionDto) {
+export async function addOption(electionId: string, data: CreateOptionDto, actor?: AuditActor) {
   const election = await loadPreOpenElection(
     electionId,
     'ELECTION_OPTION_ADD_FORBIDDEN',
@@ -841,7 +843,7 @@ export async function addOption(electionId: string, data: CreateOptionDto) {
     );
   }
 
-  return withOptionalAudit(undefined, async (client) => {
+  return withOptionalAudit(actor, async (client) => {
     if (!client) {
       throw internalError('ELECTION_OPTION_ADD_TRANSACTION_FAILED', 'No se pudo iniciar la transaccion');
     }
@@ -886,51 +888,87 @@ export async function updateOption(electionId: string, optionId: string, data: U
   return option;
 }
 
-export async function deleteOption(electionId: string, optionId: string) {
+export async function deleteOption(electionId: string, optionId: string, actor?: AuditActor) {
   await loadPreOpenElection(
     electionId,
     'ELECTION_OPTION_DELETE_FORBIDDEN',
     'Solo se pueden eliminar opciones de elecciones en borrador o programadas'
   );
-  const deleted = await electionRepo.deleteOption(electionId, optionId);
+  const deleted = await withOptionalAudit(actor, (client) =>
+    electionRepo.deleteOption(electionId, optionId, client)
+  );
   if (!deleted) {
     throw notFound('ELECTION_OPTION_NOT_FOUND', 'Opción no encontrada');
   }
   return { success: true };
 }
 
-export async function populateVoters(electionId: string, data: { sede?: string; career?: string; student_ids?: string[]; tag_id?: string }) {
+export async function populateVoters(
+  electionId: string,
+  data: { sede?: string; career?: string; student_ids?: string[]; tag_id?: string },
+  actor?: AuditActor
+) {
   const election = await loadPreOpenElection(
     electionId,
     'ELECTION_VOTERS_POPULATE_FORBIDDEN',
     'Solo se pueden poblar votantes en elecciones en borrador o programadas'
   );
 
-  let count = 0;
-  if (data.tag_id || election.voter_source === 'TAG') {
-    const tagId = data.tag_id || election.tag_id;
+  const useTag = Boolean(data.tag_id) || election.voter_source === 'TAG';
+  const tagId = data.tag_id || election.tag_id;
+  if (useTag) {
     if (!tagId) {
       throw badRequest('ELECTION_VOTER_TAG_REQUIRED', 'Se necesita una tag para poblar votantes');
     }
-
     await getTagById(tagId);
-    count = await electionRepo.populateVotersFromTag(electionId, tagId);
-  } else if (Array.isArray(data.student_ids)) {
-    count = await electionRepo.populateVotersManual(electionId, data.student_ids);
-  } else {
-    count = await electionRepo.populateVotersFromPadron(electionId, { sede: data.sede, career: data.career });
   }
-  const stats = await electionRepo.getVoterCount(electionId);
-  return { added: count, total: stats.total };
+
+  const result = await withOptionalAudit(actor, async (client) => {
+    let added: number;
+    if (useTag) {
+      added = await electionRepo.populateVotersFromTag(electionId, tagId as string, client);
+    } else if (Array.isArray(data.student_ids)) {
+      added = await electionRepo.populateVotersManual(electionId, data.student_ids, client);
+    } else {
+      added = await electionRepo.populateVotersFromPadron(
+        electionId,
+        { sede: data.sede, career: data.career },
+        client
+      );
+    }
+    const { total } = await electionRepo.getVoterCount(electionId, client);
+    await electionRepo.logVotersChange(
+      electionId,
+      'election.voters_populate',
+      {
+        added,
+        total,
+        tag_id: useTag ? tagId : null,
+        manual: !useTag && Array.isArray(data.student_ids),
+        sede: data.sede ?? null,
+        career: data.career ?? null,
+      },
+      client as PoolClient
+    );
+    return { added, total };
+  });
+
+  if (election.status === 'SCHEDULED' && election.is_anonymous) {
+    await prepareAnonymousVotingTokensForElection(electionId);
+  }
+  return result;
 }
 
-export async function clearVoters(electionId: string) {
+export async function clearVoters(electionId: string, actor?: AuditActor) {
   await loadPreOpenElection(
     electionId,
     'ELECTION_VOTERS_CLEAR_FORBIDDEN',
     'Solo se pueden limpiar votantes en elecciones en borrador o programadas'
   );
-  await electionRepo.clearVoters(electionId);
+  await withOptionalAudit(actor, async (client) => {
+    const removed = await electionRepo.clearVoters(electionId, client);
+    await electionRepo.logVotersChange(electionId, 'election.voters_clear', { removed }, client as PoolClient);
+  });
   return { success: true };
 }
 

@@ -96,10 +96,14 @@ export async function changeStatus(req: Request<IdParam>, res: Response, next: N
   }
 }
 
+function auditActor(req: Request<IdParam> | Request<IdOptionParam>) {
+  return { id: req.user?.studentId, carnet: req.user?.carnet, ip: req.ip || req.socket?.remoteAddress };
+}
+
 // Opciones de votación
 export async function addOption(req: Request<IdParam>, res: Response, next: NextFunction) {
   try {
-    const option = await electionService.addOption(req.params.id, req.body);
+    const option = await electionService.addOption(req.params.id, req.body, auditActor(req));
     res.status(201).json(option);
   } catch (error) {
     next(error);
@@ -121,7 +125,7 @@ export async function updateOption(req: Request<IdOptionParam>, res: Response, n
 
 export async function deleteOption(req: Request<IdOptionParam>, res: Response, next: NextFunction) {
   try {
-    const result = await electionService.deleteOption(req.params.id, req.params.optionId);
+    const result = await electionService.deleteOption(req.params.id, req.params.optionId, auditActor(req));
     res.json(result);
   } catch (error) {
     next(error);
@@ -131,7 +135,7 @@ export async function deleteOption(req: Request<IdOptionParam>, res: Response, n
 // Votantes 
 export async function populateVoters(req: Request<IdParam>, res: Response, next: NextFunction) {
   try {
-    const result = await electionService.populateVoters(req.params.id, req.body);
+    const result = await electionService.populateVoters(req.params.id, req.body, auditActor(req));
     res.json(result);
   } catch (error) {
     next(error);
@@ -140,7 +144,7 @@ export async function populateVoters(req: Request<IdParam>, res: Response, next:
 
 export async function clearVoters(req: Request<IdParam>, res: Response, next: NextFunction) {
   try {
-    const result = await electionService.clearVoters(req.params.id);
+    const result = await electionService.clearVoters(req.params.id, auditActor(req));
     res.json(result);
   } catch (error) {
     next(error);

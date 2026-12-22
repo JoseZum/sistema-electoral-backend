@@ -119,6 +119,12 @@ export async function findStudentIdentityByEmail(email: string): Promise<{
   return result.rows[0] || null;
 }
 
+/** Serializa la generacion de tokens de una eleccion hasta el fin de la transaccion. */
+export async function lockElectionTokens(electionId: string, db: Queryable): Promise<void> {
+  await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [electionId]);
+}
+
+/** Votantes que aun no han votado y a los que les falta el token. */
 export async function listPendingAnonymousVoters(
   electionId: string,
   db: Queryable = pool
@@ -141,6 +147,10 @@ export async function listPendingAnonymousVoters(
      WHERE ev.election_id = $1
        AND ev.token_used = false
        AND s.is_active = true
+       AND NOT EXISTS (
+         SELECT 1 FROM voting_tokens vt
+         WHERE vt.election_id = ev.election_id AND vt.student_id = ev.student_id
+       )
      ORDER BY s.full_name ASC`,
     [electionId]
   );
@@ -214,9 +224,10 @@ export async function upsertVotingTokens(
 
 export async function findVotingTokenByStudent(
   electionId: string,
-  studentId: string
+  studentId: string,
+  db: Queryable = pool
 ): Promise<{ token_encrypted: string } | null> {
-  const result = await pool.query<{ token_encrypted: string }>(
+  const result = await db.query<{ token_encrypted: string }>(
     `SELECT token_encrypted
      FROM voting_tokens
      WHERE election_id = $1
@@ -273,12 +284,21 @@ export async function getPublicResults(electionId: string): Promise<{
   total_eligible: number;
   total_voted: number;
 } | null> {
-  const electionResult = await pool.query<{ title: string; status: string; allow_suboptions: boolean }>(
-    'SELECT title, status, allow_suboptions FROM elections WHERE id = $1',
+  const electionResult = await pool.query<{
+    title: string;
+    status: string;
+    allow_suboptions: boolean;
+    requires_keys: boolean;
+  }>(
+    'SELECT title, status, allow_suboptions, requires_keys FROM elections WHERE id = $1',
     [electionId]
   );
   if (!electionResult.rows[0]) return null;
-  if (!['CLOSED', 'SCRUTINIZED', 'ARCHIVED'].includes(electionResult.rows[0].status)) return null;
+  // Misma regla que la ruta administrativa: con llaves configuradas, cerrar la urna no basta.
+  const publicStatuses = electionResult.rows[0].requires_keys
+    ? ['SCRUTINIZED', 'ARCHIVED']
+    : ['CLOSED', 'SCRUTINIZED', 'ARCHIVED'];
+  if (!publicStatuses.includes(electionResult.rows[0].status)) return null;
 
   const optionsResult = await pool.query<{
     id: string;

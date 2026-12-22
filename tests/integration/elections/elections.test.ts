@@ -829,6 +829,10 @@ const mockDb = vi.hoisted(() => {
       return { rows: inserted, rowCount: inserted.length };
     }
 
+    if (sql.startsWith('SELECT pg_advisory_xact_lock') || sql.startsWith('INSERT INTO audit_logs')) {
+      return { rows: [], rowCount: 1 };
+    }
+
     throw new Error(`Unhandled SQL in elections integration test: ${sql}`);
   }
 

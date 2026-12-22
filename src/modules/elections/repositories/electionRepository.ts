@@ -410,8 +410,12 @@ export async function updateOption(
   return result.rows[0] || null;
 }
 
-export async function deleteOption(electionId: string, optionId: string): Promise<boolean> {
-  const result = await pool.query(
+export async function deleteOption(
+  electionId: string,
+  optionId: string,
+  db: Queryable = pool
+): Promise<boolean> {
+  const result = await db.query(
     'DELETE FROM election_options WHERE id = $1 AND election_id = $2',
     [optionId, electionId]
   );
@@ -511,10 +515,32 @@ export async function getSubmittedScrutinyKeyCount(electionId: string, db: Query
   return Number(result.rows[0]?.submitted_keys ?? 0);
 }
 
-export async function clearVoters(electionId: string, db: Queryable = pool): Promise<void> {
-  await db.query(
+export async function clearVoters(electionId: string, db: Queryable = pool): Promise<number> {
+  const result = await db.query(
     'DELETE FROM election_voters WHERE election_id = $1',
     [electionId]
+  );
+  return result.rowCount ?? 0;
+}
+
+/**
+ * Deja constancia de un cambio en quienes pueden votar. election_voters no tiene triggers (una fila
+ * por estudiante seria ruido), asi que se registra un unico evento agregado con el mismo actor que
+ * usan los triggers. Requiere un cliente dentro de withAuditContext.
+ */
+export async function logVotersChange(
+  electionId: string,
+  action: 'election.voters_populate' | 'election.voters_clear',
+  details: Record<string, unknown>,
+  db: Queryable
+): Promise<void> {
+  await db.query(
+    `INSERT INTO audit_logs (actor_id, actor_carnet, action, resource_type, resource_id, details, ip_address)
+     SELECT NULLIF(_audit_get('app.actor_id'), '')::uuid, NULLIF(_audit_get('app.actor_carnet'), ''),
+       $2, 'election', e.id::text, $3::jsonb || jsonb_build_object('election_title', e.title),
+       NULLIF(_audit_get('app.client_ip'), '')
+     FROM elections e WHERE e.id = $1`,
+    [electionId, action, JSON.stringify(details)]
   );
 }
 
@@ -566,7 +592,8 @@ export async function purgeElectionOptionImages(electionId: string, db: Queryabl
 
 // Resultados
 
-export async function getElectionResults(electionId: string): Promise<ElectionResults | null> {
+/** `includeVoters = false` omite el padron: son miles de filas que un resumen no usa. */
+export async function getElectionResults(electionId: string, includeVoters = true): Promise<ElectionResults | null> {
   const election = await findElectionById(electionId);
   if (!election) return null;
 
@@ -629,7 +656,7 @@ export async function getElectionResults(electionId: string): Promise<ElectionRe
           percentage: totalVotes > 0 ? (option.vote_count / totalVotes) * 100 : 0,
         }));
 
-  const votersResult = await pool.query<{
+  const votersResult = !includeVoters ? { rows: [] } : await pool.query<{
     full_name: string;
     carnet: string;
     has_voted: boolean;

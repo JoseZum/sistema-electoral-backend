@@ -359,10 +359,11 @@ describe('electionController', () => {
 
       await addOption(req, res, makeNext());
 
-      expect(electionService.addOption).toHaveBeenCalledWith('election-1', {
-        label: 'Alice',
-        option_type: 'ticket',
-      });
+      expect(electionService.addOption).toHaveBeenCalledWith(
+        'election-1',
+        { label: 'Alice', option_type: 'ticket' },
+        expect.any(Object)
+      );
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(mockOption);
     });
@@ -424,7 +425,7 @@ describe('electionController', () => {
         makeNext()
       );
 
-      expect(electionService.deleteOption).toHaveBeenCalledWith('election-1', 'option-1');
+      expect(electionService.deleteOption).toHaveBeenCalledWith('election-1', 'option-1', expect.any(Object));
       expect(res.json).toHaveBeenCalledWith({ success: true });
     });
 
@@ -453,7 +454,7 @@ describe('electionController', () => {
 
       await populateVoters(req, res, makeNext());
 
-      expect(electionService.populateVoters).toHaveBeenCalledWith('election-1', { tag_id: 'tag-1' });
+      expect(electionService.populateVoters).toHaveBeenCalledWith('election-1', { tag_id: 'tag-1' }, expect.any(Object));
       expect(res.json).toHaveBeenCalledWith({ added: 3, total: 12 });
     });
 
@@ -474,7 +475,7 @@ describe('electionController', () => {
 
       await clearVoters(makeReq({ params: { id: 'election-1' } }), res, makeNext());
 
-      expect(electionService.clearVoters).toHaveBeenCalledWith('election-1');
+      expect(electionService.clearVoters).toHaveBeenCalledWith('election-1', expect.any(Object));
       expect(res.json).toHaveBeenCalledWith({ success: true });
     });
 

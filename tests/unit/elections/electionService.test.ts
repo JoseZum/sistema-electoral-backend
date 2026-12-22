@@ -818,7 +818,7 @@ describe('electionService', () => {
       const result = await deleteOption('election-1', 'option-1');
 
       expect(result).toEqual({ success: true });
-      expect(electionRepo.deleteOption).toHaveBeenCalledWith('election-1', 'option-1');
+      expect(electionRepo.deleteOption).toHaveBeenCalledWith('election-1', 'option-1', mockClient);
     });
   });
 
@@ -836,7 +836,13 @@ describe('electionService', () => {
 
       expect(result).toEqual({ added: 3, total: 7 });
       expect(getTagById).toHaveBeenCalledWith('tag-1');
-      expect(electionRepo.populateVotersFromTag).toHaveBeenCalledWith('election-1', 'tag-1');
+      expect(electionRepo.populateVotersFromTag).toHaveBeenCalledWith('election-1', 'tag-1', mockClient);
+      expect(electionRepo.logVotersChange).toHaveBeenCalledWith(
+        'election-1',
+        'election.voters_populate',
+        expect.objectContaining({ tag_id: 'tag-1' }),
+        mockClient
+      );
     });
 
     it('clears voters while the election is editable', async () => {
@@ -845,7 +851,13 @@ describe('electionService', () => {
       const result = await clearVoters('election-1');
 
       expect(result).toEqual({ success: true });
-      expect(electionRepo.clearVoters).toHaveBeenCalledWith('election-1');
+      expect(electionRepo.clearVoters).toHaveBeenCalledWith('election-1', mockClient);
+      expect(electionRepo.logVotersChange).toHaveBeenCalledWith(
+        'election-1',
+        'election.voters_clear',
+        expect.any(Object),
+        mockClient
+      );
     });
   });
 

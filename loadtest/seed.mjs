@@ -5,7 +5,7 @@
  * filas en election_voters. Genera un JWT de sesion valido por votante (firmado con el mismo
  * JWT_SECRET que usa el backend) y escribe:
  *   - loadtest/voters.json  -> [{ email, studentId, token }]
- *   - loadtest/meta.json    -> { baseUrl, electionId, optionId, mode, count }
+ *   - loadtest/meta.json    -> { baseUrl, electionId, optionId, mode, count, adminToken }
  *   - loadtest/ids.json     -> { electionId, optionId, studentIds } (para cleanup)
  *
  * SEGURIDAD: aborta si DATABASE_URL no es local (bloquea Supabase/produccion).
@@ -44,14 +44,14 @@ if (!JWT_SECRET) {
 const { Pool } = pg;
 const pool = new Pool({ connectionString: DATABASE_URL, max: 10 });
 
-function mintToken(student) {
+function mintToken(student, role = 'voter') {
   return jwt.sign(
     {
       studentId: student.id,
       carnet: student.carnet,
       email: student.email,
       fullName: student.full_name,
-      role: 'voter',
+      role,
     },
     JWT_SECRET,
     { expiresIn: '8h', issuer: 'tee-voting-system' }
@@ -75,6 +75,13 @@ async function main() {
     full_name: `Votante Carga ${i + 1}`,
     email: `loadtest-${stamp}-${i}@estudiantec.cr`,
   }));
+
+  // endpoints.js necesita una sesion administrativa; se usa un admin que ya exista en la BD local.
+  const { rows: admins } = await pool.query(
+    `SELECT s.id, s.carnet, s.full_name, s.email
+     FROM admins a JOIN students s ON s.id = a.students_id LIMIT 1`
+  );
+  const adminToken = admins[0] ? mintToken(admins[0], 'admin') : null;
 
   const client = await pool.connect();
   try {
@@ -132,7 +139,7 @@ async function main() {
   writeFileSync(join(__dirname, 'voters.json'), JSON.stringify(voters));
   writeFileSync(
     join(__dirname, 'meta.json'),
-    JSON.stringify({ baseUrl: BASE_URL, electionId, optionId, mode: MODE, count: VOTERS }, null, 2)
+    JSON.stringify({ baseUrl: BASE_URL, electionId, optionId, mode: MODE, count: VOTERS, adminToken }, null, 2)
   );
   writeFileSync(
     join(__dirname, 'ids.json'),

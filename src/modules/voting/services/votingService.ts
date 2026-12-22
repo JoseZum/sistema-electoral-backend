@@ -8,6 +8,7 @@ import {
 } from '../../elections/repositories/electionRepository';
 import { badRequest, conflict, forbidden, internalError, notFound } from '../../../errors/httpErrors';
 import { recordVoteCast } from '../../../observability/metrics';
+import { withAuditContext } from '../../../config/audit-context';
 
 const tokenEncryptionKey = crypto
   .createHash('sha256')
@@ -149,20 +150,50 @@ function buildVotingTokenRows(
   });
 }
 
-export async function prepareAnonymousVotingTokensForElection(electionId: string): Promise<number> {
+export async function prepareAnonymousVotingTokensForElection(
+  electionId: string,
+  waitingStudentId?: string
+): Promise<number> {
   const election = await findElectionById(electionId);
   if (!election || !election.is_anonymous || !['SCHEDULED', 'OPEN'].includes(election.status)) {
     return 0;
   }
 
-  const pendingVoters = await votingRepo.listPendingAnonymousVoters(electionId);
-  if (pendingVoters.length === 0) {
-    return 0;
-  }
+  return withAuditContext({}, async (client) => {
+    // Una eleccion que se abre sola por horario llega aqui sin tokens y con cientos de votantes
+    // a la vez. El candado hace que solo el primero genere el lote; el resto espera, encuentra
+    // su token recien creado y sale sin volver a recorrer el padron.
+    await votingRepo.lockElectionTokens(electionId, client);
+    if (
+      waitingStudentId &&
+      (await votingRepo.findVotingTokenByStudent(electionId, waitingStudentId, client))
+    ) {
+      return 0;
+    }
+    const pendingVoters = await votingRepo.listPendingAnonymousVoters(electionId, client);
+    if (pendingVoters.length === 0) {
+      return 0;
+    }
 
-  const rows = buildVotingTokenRows(electionId, pendingVoters);
-  const createdStudentIds = await votingRepo.insertMissingVotingTokens(rows);
-  return createdStudentIds.length;
+    const rows = buildVotingTokenRows(electionId, pendingVoters);
+    const createdStudentIds = await votingRepo.insertMissingVotingTokens(rows, client);
+    return createdStudentIds.length;
+  });
+}
+
+/**
+ * Devuelve el token del votante y solo prepara el lote si le falta. Preparar en cada voto recorria
+ * el padron entero: con 10.000 electores el sistema no pasaba de ~1 voto por segundo.
+ *
+ * Se genera el lote completo y no solo el token de esta persona a proposito: un token por visita
+ * dejaria en voting_tokens.generated_at la hora a la que entro cada votante.
+ */
+async function findOrPrepareVotingToken(electionId: string, studentId: string) {
+  const existing = await votingRepo.findVotingTokenByStudent(electionId, studentId);
+  if (existing) return existing;
+
+  await prepareAnonymousVotingTokensForElection(electionId, studentId);
+  return votingRepo.findVotingTokenByStudent(electionId, studentId);
 }
 
 export async function getMyElections(email: string) {
@@ -178,8 +209,8 @@ export async function getElectionForVoting(electionId: string, email: string): P
   const election = await votingRepo.findElectionForVoting(electionId, student.id);
   if (!election) throw forbidden('VOTING_ELECTION_ACCESS_DENIED', 'No tiene acceso a esta eleccion');
 
-  if (election.is_anonymous && ['SCHEDULED', 'OPEN'].includes(election.status)) {
-    await prepareAnonymousVotingTokensForElection(electionId);
+  if (election.is_anonymous && !election.has_voted && ['SCHEDULED', 'OPEN'].includes(election.status)) {
+    await findOrPrepareVotingToken(electionId, student.id);
   }
 
   const options = await votingRepo.findElectionOptions(electionId);
@@ -201,9 +232,7 @@ export async function castVote(data: CastVoteDto, email: string) {
   const optionId = election.allow_suboptions ? undefined : assertOptionId(data.optionId);
 
   if (election.is_anonymous) {
-    await prepareAnonymousVotingTokensForElection(data.electionId);
-
-    const tokenRecord = await votingRepo.findVotingTokenByStudent(data.electionId, student.id);
+    const tokenRecord = await findOrPrepareVotingToken(data.electionId, student.id);
     if (!tokenRecord) throw notFound('VOTING_TOKEN_NOT_FOUND', 'No se encontro un token de votacion para esta eleccion');
 
     const tokenHash = hashVoteToken(decryptVoteToken(tokenRecord.token_encrypted));

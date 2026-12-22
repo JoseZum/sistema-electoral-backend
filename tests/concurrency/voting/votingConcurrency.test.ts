@@ -505,7 +505,14 @@ vi.mock('../../../src/modules/auth/services/jwtUtils', () => ({
 vi.mock('../../../src/config/database', () => ({
   pool: {
     query: mockDb.query,
-    connect: vi.fn(),
+    // Cliente transaccional: el emulador no entiende BEGIN/COMMIT ni el candado de tokens.
+    connect: vi.fn(async () => ({
+      query: async (sql: string, params: unknown[] = []) =>
+        /^(BEGIN|COMMIT|ROLLBACK|SELECT pg_advisory)/.test(sql)
+          ? { rows: [], rowCount: 0 }
+          : mockDb.query(sql, params),
+      release: () => undefined,
+    })),
     on: vi.fn(),
   },
 }));
