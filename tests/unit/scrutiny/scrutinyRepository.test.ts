@@ -71,7 +71,7 @@ function makeTransactionalClient(
 ) {
   return {
     query: vi.fn(async (sql: string, params?: unknown[]) => {
-      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') {
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK' || sql.includes('set_config')) {
         return { rows: [], rowCount: 0 };
       }
 
@@ -248,19 +248,21 @@ describe('scrutinyRepository', () => {
 
   describe('submitKeys', () => {
     it('marks the scrutiny key as submitted and returns the updated row', async () => {
-      mockPool.query.mockResolvedValue({ rows: [mockSubmittedKey] });
+      const client = makeTransactionalClient(() => ({ rows: [mockSubmittedKey] }));
+      mockPool.connect.mockResolvedValue(client as any);
 
       const result = await submitKeys(mockSubmitData);
 
       expect(result).toEqual(mockSubmittedKey);
-      expect(mockPool.query).toHaveBeenCalledWith(
+      expect(client.query).toHaveBeenCalledWith(expect.stringContaining("'app.actor_id'"), ['student-1']);
+      expect(client.query).toHaveBeenCalledWith(
         expect.stringContaining('UPDATE scrutiny_Keys SET has_submitted = true'),
         ['election-1', 'student-1']
       );
     });
 
     it('returns null when no pending scrutiny key matches the member', async () => {
-      mockPool.query.mockResolvedValue({ rows: [] });
+      mockPool.connect.mockResolvedValue(makeTransactionalClient(() => ({ rows: [] })) as any);
 
       const result = await submitKeys(mockSubmitData);
 

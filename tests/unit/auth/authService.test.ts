@@ -46,6 +46,7 @@ describe('authService', () => {
       aud: 'azure-client-id',
       exp: 1_735_689_600,
       iat: 1_735_660_800,
+      tid: 'bfcf1d9d-93ea-43b1-b902-1daa68a64248',
       email: 'student@estudiantec.cr',
     });
     vi.mocked(studentRepository.findStudentByEmail).mockResolvedValue(mockStudent);
@@ -87,6 +88,7 @@ describe('authService', () => {
       aud: 'azure-client-id',
       exp: 1_735_689_600,
       iat: 1_735_660_800,
+      tid: 'bfcf1d9d-93ea-43b1-b902-1daa68a64248',
       preferred_username: 'STUDENT@ESTUDIANTEC.CR',
     });
 
@@ -117,6 +119,7 @@ describe('authService', () => {
       aud: 'azure-client-id',
       exp: 1_735_689_600,
       iat: 1_735_660_800,
+      tid: 'bfcf1d9d-93ea-43b1-b902-1daa68a64248',
     });
 
     await expect(authenticateWithMicrosoft('microsoft-id-token')).rejects.toMatchObject({
@@ -134,6 +137,7 @@ describe('authService', () => {
       aud: 'azure-client-id',
       exp: 1_735_689_600,
       iat: 1_735_660_800,
+      tid: 'bfcf1d9d-93ea-43b1-b902-1daa68a64248',
       email: 'student@example.com',
     });
 
@@ -144,6 +148,28 @@ describe('authService', () => {
     expect(studentRepository.findStudentByEmail).not.toHaveBeenCalled();
     expect(jwtUtils.createSessionJWT).not.toHaveBeenCalled();
   });
+
+  it.each([['otro tenant', 'aaaaaaaa-0000-4000-8000-000000000000'], ['sin tid', undefined]])(
+    'rejects a genuine Microsoft token that claims an estudiantec email from %s',
+    async (_name, tid) => {
+      vi.mocked(microsoftTokenService.verifyMicrosoftIdToken).mockResolvedValue({
+        iss: `https://login.microsoftonline.com/${tid}/v2.0`,
+        sub: 'attacker',
+        aud: 'azure-client-id',
+        exp: 1_735_689_600,
+        iat: 1_735_660_800,
+        tid,
+        email: 'student@estudiantec.cr',
+      });
+
+      await expect(authenticateWithMicrosoft('microsoft-id-token')).rejects.toMatchObject({
+        status: 403,
+        code: 'AUTH_TENANT_NOT_ALLOWED',
+      });
+      expect(studentRepository.findStudentByEmail).not.toHaveBeenCalled();
+      expect(jwtUtils.createSessionJWT).not.toHaveBeenCalled();
+    }
+  );
 
   it('rejects valid Microsoft users missing from the electoral padron', async () => {
     vi.mocked(studentRepository.findStudentByEmail).mockResolvedValue(null);

@@ -1,6 +1,7 @@
 // IMPORTANTE: debe ser el primer import para que OpenTelemetry pueda auto-instrumentar
 // express y pg antes de que se carguen. Es un no-op si la observabilidad esta apagada.
 import './observability/telemetry';
+import { randomBytes } from 'crypto';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -29,6 +30,14 @@ const app = express();
 if (env.trustProxyHops > 0) {
   app.set('trust proxy', env.trustProxyHops);
 }
+
+// Identificador por peticion: el cliente lo recibe en la respuesta y el log de errores lo repite,
+// asi un reporte de usuario se enlaza con su traza sin registrar quien es.
+app.use((_req, res, next) => {
+  res.locals.requestId = `req_${randomBytes(8).toString('hex')}`;
+  res.setHeader('X-Request-Id', res.locals.requestId);
+  next();
+});
 
 // Middleware de seguridad
 app.use(helmet());

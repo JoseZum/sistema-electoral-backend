@@ -14,6 +14,7 @@ import { requireAdmin } from '../../middleware/requireAdmin';
 * Endpoints:
 *   GET    /audit/         → consulta paginada con filtros
 *   GET    /audit/stats    → conteo agregado por resource_type
+*   GET    /audit/verify   → verifica la cadena de hashes de la bitácora
 *   GET    /audit/export   → descarga CSV o JSON con filtros (rango de fechas + tipos)
 *   DELETE /audit/         → purga registros que coinciden con los filtros
 *
@@ -36,6 +37,8 @@ const actionLabels: Record<string, string> = {
   'election.insert': 'Eleccion creada',
   'election.update': 'Eleccion actualizada',
   'election.delete': 'Eleccion eliminada',
+  'election.voters_populate': 'Votantes habilitados',
+  'election.voters_clear': 'Votantes retirados',
   'tag.insert': 'Tag creada',
   'tag.update': 'Tag actualizada',
   'tag.delete': 'Tag eliminada',
@@ -49,12 +52,14 @@ const actionLabels: Record<string, string> = {
   'auth.login': 'Inicio de sesion',
   'auth.logout': 'Cierre de sesion',
   'audit.purge': 'Auditoria purgada',
+  'audit.export': 'Auditoria exportada',
   'application_form.insert': 'Convocatoria de postulacion creada',
   'application_form.update': 'Convocatoria de postulacion actualizada',
   'application_form.delete': 'Convocatoria de postulacion eliminada',
   'application.insert': 'Postulacion iniciada',
   'application.update': 'Postulacion actualizada',
   'application.delete': 'Postulacion eliminada',
+  'application.expire': 'Datos de postulaciones borrados por vencer el plazo',
   'application_position.insert': 'Puesto de postulacion agregado',
   'application_position.update': 'Puesto de postulacion actualizado',
   'application_position.delete': 'Puesto de postulacion eliminado',
@@ -288,6 +293,7 @@ function buildActivityMessage(row: Record<string, unknown>): string {
       APPROVED: 'Postulacion aprobada',
       CONDITIONED: 'Postulacion condicionada',
       REJECTED: 'Postulacion denegada',
+      WITHDRAWN: 'Postulacion retirada y datos borrados',
       DRAFT: 'Postulacion reabierta',
     };
 
@@ -595,18 +601,21 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     const filters = parseFilters(req);
     const { where, params, nextIdx } = buildWhere(filters, true);
 
+    // Solo la busqueda por texto filtra por columnas de los JOIN. Sin ella se cuenta y se pagina
+    // sobre audit_logs a secas: unir la tabla completa para mostrar 30 filas tarda segundos.
     const countResult = await pool.query(
-      `SELECT count(*) ${SHARED_FROM_CLAUSE} ${where}`,
+      `SELECT count(*) ${filters.search ? SHARED_FROM_CLAUSE : 'FROM audit_logs al'} ${where}`,
       params
     );
     const total = parseInt(countResult.rows[0].count, 10);
 
+    const pageClause = `${where} ORDER BY al.created_at DESC LIMIT $${nextIdx} OFFSET $${nextIdx + 1}`;
     const dataResult = await pool.query(
-      `SELECT ${SELECT_FIELDS}
-       ${SHARED_FROM_CLAUSE}
-       ${where}
-       ORDER BY al.created_at DESC
-       LIMIT $${nextIdx} OFFSET $${nextIdx + 1}`,
+      filters.search
+        ? `SELECT ${SELECT_FIELDS} ${SHARED_FROM_CLAUSE} ${pageClause}`
+        : `SELECT ${SELECT_FIELDS}
+           ${SHARED_FROM_CLAUSE.replace('FROM audit_logs al', `FROM (SELECT * FROM audit_logs al ${pageClause}) al`)}
+           ORDER BY al.created_at DESC`,
       [...params, limit, offset]
     );
 
@@ -666,6 +675,19 @@ router.get('/stats', async (_req: Request, res: Response, next: NextFunction) =>
       PRIVATE_RESOURCE_TYPES,
     );
     res.json(result.rows);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── GET /verify : integridad de la bitácora ───────────────────────────────
+// Recalcula la cadena de hashes (ver fn_audit_verify en 04-triggers.sql). `head_hash` es la huella
+// del estado actual: anotarla fuera del sistema, por ejemplo en el acta de escrutinio, impide que
+// alguien con acceso total a la base reescriba la cadena completa sin que se note.
+router.get('/verify', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM fn_audit_verify()');
+    res.json(rows[0]);
   } catch (error) {
     next(error);
   }
@@ -754,6 +776,18 @@ router.get(
       res.setHeader('X-Audit-Export-Limit', String(EXPORT_HARD_LIMIT));
       const enriched = result.rows.map((row) => withDisplayFields(row));
 
+      // La exportación saca nombres y carnés del sistema: queda registrado quién y cuánto.
+      await pool.query(
+        `INSERT INTO audit_logs (actor_id, actor_carnet, action, resource_type, details, ip_address)
+         VALUES ($1, $2, 'audit.export', 'audit', $3, $4)`,
+        [
+          req.user?.studentId ?? null,
+          req.user?.carnet ?? null,
+          { format, count: enriched.length, from: filters.from ?? null, to: filters.to ?? null },
+          req.ip ?? null,
+        ],
+      );
+
       if (format === 'json') {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.json({
@@ -836,7 +870,8 @@ router.delete(
 
       const { where, params } = buildWhere(filters, false);
       const deleteResult = await client.query(
-        `DELETE FROM audit_logs ${where}`,
+        // Las purgas anteriores no se purgan: son la única constancia de los eventos que faltan.
+        `DELETE FROM audit_logs ${where ? `${where} AND` : 'WHERE'} action <> 'audit.purge'`,
         params,
       );
       const deleted = deleteResult.rowCount ?? 0;

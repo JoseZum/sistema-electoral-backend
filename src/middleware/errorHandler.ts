@@ -176,6 +176,7 @@ export function errorHandler(
   recordAppError({ code: normalized.code, status: normalized.status });
 
   logger.error(`[${normalized.code}]`, {
+    request_id: res.locals?.requestId,
     method: req.method,
     url: sanitizeUrlPath(req.originalUrl),
     status: normalized.status,

@@ -141,7 +141,7 @@ describe('scrutinyService', () => {
       });
       expect(syncAutomaticStatuses).toHaveBeenCalledOnce();
       expect(findElectionById).toHaveBeenCalledWith('election-1');
-      expect(getElectionResults).toHaveBeenCalledWith('election-1');
+      expect(getElectionResults).toHaveBeenCalledWith('election-1', false);
       expect(scrutinyRepository.getScrutinyProgress).toHaveBeenCalledWith('election-1');
       expect(scrutinyRepository.getStateKeys).toHaveBeenCalledWith('election-1');
     });

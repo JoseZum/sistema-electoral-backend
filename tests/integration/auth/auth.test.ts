@@ -113,6 +113,10 @@ const mockDb = vi.hoisted(() => {
       return { rows: admin ? [admin] : [], rowCount: admin ? 1 : 0 };
     }
 
+    if (sql.includes('INSERT INTO audit_logs')) {
+      return { rows: [], rowCount: 1 };
+    }
+
     throw new Error(`Unhandled SQL in auth integration test: ${sql}`);
   }
 
@@ -157,6 +161,7 @@ function claims(overrides: Partial<MicrosoftIdTokenClaims> = {}): MicrosoftIdTok
     aud: 'azure-client-id',
     exp: 1_735_689_600,
     iat: 1_735_660_800,
+    tid: 'bfcf1d9d-93ea-43b1-b902-1daa68a64248',
     email: 'votante@estudiantec.cr',
     ...overrides,
   };

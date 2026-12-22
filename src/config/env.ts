@@ -67,7 +67,7 @@ function normalizeCorsOrigins(rawOrigins: string): string[] {
 const isSupabaseConnection = /supabase\.co|pooler\.supabase\.com/i.test(rawDatabaseUrl);
 const databaseSsl = parseBoolean(process.env.DATABASE_SSL) ?? isSupabaseConnection;
 const databaseSslRejectUnauthorized =
-  parseBoolean(process.env.DATABASE_SSL_REJECT_UNAUTHORIZED) ?? false;
+  parseBoolean(process.env.DATABASE_SSL_REJECT_UNAUTHORIZED) ?? Boolean(process.env.DATABASE_SSL_CA);
 const defaultPoolMax = runningOnVercel ? '1' : '10';
 const parsedDatabasePoolMax = parseInt(process.env.DATABASE_POOL_MAX || defaultPoolMax, 10);
 
@@ -83,6 +83,8 @@ export const env = {
   databaseUrl: normalizeDatabaseUrl(rawDatabaseUrl),
   databaseSsl,
   databaseSslRejectUnauthorized,
+  // PEM de la CA de Supabase. Vercel admite saltos de linea reales o escapados como \n.
+  databaseSslCa: process.env.DATABASE_SSL_CA?.replace(/\\n/g, '\n'),
   databasePoolMax: Number.isNaN(parsedDatabasePoolMax) ? 10 : parsedDatabasePoolMax,
   corsOrigin: normalizeCorsOrigins(process.env.CORS_ORIGIN || 'http://localhost:3000'),
   // Nº de saltos de proxy de confianza. En Vercel debe ser >=1 para que req.ip use

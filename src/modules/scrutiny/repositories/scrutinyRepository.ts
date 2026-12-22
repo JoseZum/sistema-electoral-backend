@@ -1,5 +1,6 @@
 import { pool } from "../../../config/database";
 import { Pool, PoolClient } from 'pg';
+import { withAuditContext } from '../../../config/audit-context';
 import { AssingMembersDTO, submitKeyDTO, scrutinykeys } from "../models/scrutiny.types";
 import { Election } from "../../elections/models/electionModel";
 import { badRequest, conflict, internalError, notFound } from "../../../errors/httpErrors";
@@ -76,10 +77,7 @@ export async function addMembersElection(electionId: string, data: AssingMembers
         );
     }
 
-    const cliente = await pool.connect();
-    try {
-        await cliente.query('BEGIN');
-
+    return withAuditContext({ id: cretedBy }, async (cliente) => {
         const values: string[] = [];
         const params: any[] = [electionId];
         let paramIndex = 2;
@@ -104,16 +102,8 @@ export async function addMembersElection(electionId: string, data: AssingMembers
                 submitted_at = null
         `;
         await cliente.query(query, params);
-        await cliente.query('COMMIT');
         return true;
-    } catch (error) {
-        await cliente.query('ROLLBACK');
-        throw error;
-
-    } finally{
-        cliente.release();
-    }
-    
+    });
 }
 
 export async function checkKey(data:submitKeyDTO, keyHash: string ): Promise<boolean>{
@@ -151,19 +141,18 @@ export async function checkDuplicate(data: string[], electionId: string): Promis
 }
 
 export async function submitKeys(data: submitKeyDTO): Promise<scrutinykeys | null>{
-    const result = await pool.query<scrutinykeys>(`
+    return withAuditContext({ id: data.member_id }, async (client) => {
+        const result = await client.query<scrutinykeys>(`
         UPDATE scrutiny_Keys SET has_submitted = true, submitted_at = now() 
         WHERE election_id = $1 and member_id = $2 and has_submitted = false RETURNING *
         `, [data.election_id, data.member_id]);
-    
+
         return result.rows[0] || null;
+    });
 }
 
 export async function finalizeScrutine(electionId:string, finalizedBy?:string): Promise<Election | null>{
-    const client = await pool.connect();
-    try {
-        await client.query('BEGIN');
-
+    return withAuditContext({ id: finalizedBy }, async (client) => {
         const electionResult = await client.query<Election>(
             'SELECT * FROM elections WHERE id = $1 FOR UPDATE',
             [electionId]
@@ -213,14 +202,6 @@ export async function finalizeScrutine(electionId:string, finalizedBy?:string): 
             ]
         );
 
-        await client.query('COMMIT');
-
         return update.rows[0];
-    
-    } catch(error){
-        await client.query('ROLLBACK');
-        throw error;
-    } finally{ 
-        client.release();
-    }
+    });
 }

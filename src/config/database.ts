@@ -8,6 +8,7 @@ export const pool = new Pool({
   ssl: env.databaseSsl
     ? {
         rejectUnauthorized: env.databaseSslRejectUnauthorized,
+        ca: env.databaseSslCa,
       }
     : false,
   max: env.databasePoolMax,

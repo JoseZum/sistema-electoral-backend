@@ -1463,6 +1463,27 @@
         }
       }
     },
+    "/api/audit/verify": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "operationId": "verifyAuditChain",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/audit/export": {
       "get": {
         "tags": [
@@ -2265,6 +2286,52 @@
         }
       }
     },
+    "/api/mis-postulaciones/datos": {
+      "get": {
+        "tags": [
+          "MyApplications"
+        ],
+        "operationId": "getMyData",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "MyApplications"
+        ],
+        "operationId": "withdrawMyApplications",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/mis-postulaciones/{formId}": {
       "get": {
         "tags": [
@@ -2435,6 +2502,22 @@
           },
           "409": {
             "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "consent_version": {
+                    "type": "integer",
+                    "example": 1
+                  }
+                }
+              }
+            }
           }
         }
       }

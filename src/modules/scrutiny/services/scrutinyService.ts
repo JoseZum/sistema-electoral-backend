@@ -62,7 +62,7 @@ export async function getOperativeStateElection(electionId: string) {
     await syncAutomaticStatuses();
     const election = await findElectionById(electionId);
     if (!election) throw notFound('SCRUTINY_ELECTION_NOT_FOUND', 'Elección no encontrada');
-    const resultsElection = await getElectionResults(electionId);
+    const resultsElection = await getElectionResults(electionId, false);
     if(!resultsElection) throw internalError('SCRUTINY_RESULTS_FETCH_FAILED', 'No se pudieron obtener los resultados');
     const progresElection = await scrutinyRepository.getScrutinyProgress(electionId);
     if (!progresElection) throw internalError('SCRUTINY_PROGRESS_FETCH_FAILED', 'No se pudiero obtener el progreso de la elección');
@@ -149,7 +149,7 @@ export async function scrutinyResult(electionId: string) {
     if (!election.requires_keys && !['CLOSED', 'SCRUTINIZED', 'ARCHIVED'].includes(election.status)) {
         throw conflict('SCRUTINY_RESULTS_ELECTION_NOT_CLOSED', 'Los resultados solo estan disponibles despues de cerrar la votacion')
     }
-    const resultsElection = await getElectionResults(electionId);
+    const resultsElection = await getElectionResults(electionId, false);
     if (!resultsElection) throw internalError('SCRUTINY_RESULTS_FETCH_FAILED', 'No se pudieron obtener los resultados');
     return {
         id: election.id,
